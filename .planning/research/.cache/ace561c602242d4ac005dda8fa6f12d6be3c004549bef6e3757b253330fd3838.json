@@ -1,0 +1,1 @@
+{"content":"Gaffer Fix Your Timestep accumulator: cap max frame delta, step fixed dt, interpolate render with leftover alpha. Variable dt is a viable alternative for some games. Fixed-dt prototype bug doubles speed at 120Hz.","source":"web","provider":"websearch","confidence":"MEDIUM","fetched_at":"2026-11-15T09:51:07.741Z","ttl":86400000,"kind":"web"}
