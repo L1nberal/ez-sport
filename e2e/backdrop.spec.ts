@@ -12,6 +12,7 @@ const VIEWS = {
   'plaza, facing west': [-6, 0, Math.PI / 2],
   'north gate': [0, -38, 0],
   'south gate': [0, 38, Math.PI],
+  'both landmarks': [30, -38, -0.6],
 } as const;
 
 const settle = (page: Page) => page.waitForTimeout(700);
