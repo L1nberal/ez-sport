@@ -19,7 +19,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 - [x] **WLD-01**: Player can walk the rebuilt campus with everything from the prototype present: plaza, fountain with trophy, two gates, fence, three arenas, two snack stalls, trees
 - [ ] **WLD-02**: The Đà Nẵng backdrop is present: two roads with moving cars, Sông Hàn with cruise boats, Cầu Rồng breathing fire, five named towers, Sun Wheel — with Cầu Rồng and the Sun Wheel rebuilt at visibly higher detail
 - [ ] **WLD-03**: The world looks clearly better than the prototype: modelled props, soft shadows across the campus, reflective water, tuned lighting
-- [ ] **WLD-04**: Player can switch between day, sunset and night, and each changes the sky, light colour, sun position and building lights
+- [x] **WLD-04**: Player can switch between day, sunset and night, and each changes the sky, light colour, sun position and building lights
 - [x] **WLD-05**: Player cannot walk through buildings, trees, stalls, fences or other solid objects, and cannot leave the playable area
 - [x] **WLD-06**: Player can tap the minimap or a world label to run there, from any camera angle, without getting stuck or losing control
 - [x] **WLD-07**: Pickleball and bóng bàn arenas are visible in the campus and show "sắp ra mắt" when approached
@@ -143,7 +143,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WLD-01 | Phase 1 | Complete |
 | WLD-02 | Phase 2 | Pending |
 | WLD-03 | Phase 2 | Pending |
-| WLD-04 | Phase 2 | Pending |
+| WLD-04 | Phase 2 | Complete |
 | WLD-05 | Phase 1 | Complete |
 | WLD-06 | Phase 1 | Complete |
 | WLD-07 | Phase 1 | Complete |

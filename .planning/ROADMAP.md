@@ -67,10 +67,10 @@ Notes:
   3. Player can give an animated chibi a hair or hat style, face, shirt colour and nickname; characters blink and carry name tags, and typing the nickname with Telex or VNI never moves the character
   4. A new visitor is walking the campus within about 30 seconds without signing up; avatar and coins return on the next visit, and an exported code restores them on another device
   5. The finished world holds 30 fps or better on a mid-range phone by lowering detail automatically, and a credits screen lists every third-party 3D asset with its licence
-**Plans**: 7 plans
+**Plans**: 1/7 plans executed
 
 Plans:
-- [ ] 02-01-PLAN.md — Day, sunset and night
+- [x] 02-01-PLAN.md — Day, sunset and night
 - [ ] 02-02-PLAN.md — River with reflections, streets and skyline (needs a phone measurement first, or the owner's OK to go on without one)
 - [ ] 02-03-PLAN.md — Cầu Rồng and the Sun Wheel
 - [ ] 02-04-PLAN.md — Traffic, boats, props and credits (asks before downloading free models)
@@ -146,7 +146,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5. Phases 3 and 4 may o
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Walkable Campus | 4/5 | In Progress | - |
-| 2. Beautiful Đà Nẵng and Your Chibi | 0/7 | Planned | - |
+| 2. Beautiful Đà Nẵng and Your Chibi | 1/7 | In Progress | - |
 | 3. Cầu Lông Against Bots | 0/TBD | Not started | - |
 | 4. Live Shared Campus | 0/TBD | Not started | - |
 | 5. Online Matches and Launch | 0/TBD | Not started | - |
