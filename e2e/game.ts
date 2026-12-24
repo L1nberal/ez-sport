@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import type {} from '../packages/client/src/game.ts';
 
 export async function open(page: Page): Promise<void> {
-  await page.goto('/?debug=1');
+  await page.goto('/?debug=1&detail=0');
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await expect(page.locator('.loading')).toHaveCount(0);
 }

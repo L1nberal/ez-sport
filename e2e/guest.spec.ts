@@ -78,6 +78,7 @@ test('look, name, coins and mood are back after a reload, also when one copy is 
 });
 
 test('a code brings the character to another browser, and to a second tab', async ({ page, isMobile, browser, contextOptions }) => {
+  test.setTimeout(60_000); // three games at once
   await open(page);
   await become(page);
   await openCode(page, isMobile);

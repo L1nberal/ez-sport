@@ -64,3 +64,13 @@ test('a building behind the player pulls the camera in', () => {
   camera.snapTo({ x: 0, y: 0, z: -14 }, 0);
   expect(camera.position.z).toBeCloseTo(-0.5, 6);
 });
+
+test('it says when it had to go into a wall', () => {
+  const solid = CAMPUS.colliders.find((c) => c.id === 'badminton')!;
+  const camera = new FollowCamera([{ solid, height: 9 }]);
+  camera.snapTo({ x: 0, y: 0, z: -14 }, 0);
+  expect(camera.inside).toBe(0);
+  camera.snapTo({ x: 0, y: 0, z: -17.5 }, Math.PI);
+  expect(camera.inside).toBe(1);
+  expect(camera.position.z).toBeCloseTo(-21.5, 1);
+});
