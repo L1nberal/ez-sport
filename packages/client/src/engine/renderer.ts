@@ -17,12 +17,20 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Detail } from './detail.ts';
 import type { Quality } from './quality.ts';
 
+/** What is drawn, and seen from where. */
+export interface Picture {
+  readonly scene: Scene;
+  readonly lens: PerspectiveCamera;
+}
+
 export interface View {
   readonly canvas: HTMLCanvasElement;
   readonly renderer: WebGLRenderer;
   /** Takes effect with the next frame, so the picture never flashes. */
   resize(width: number, height: number): void;
   render(): void;
+  /** From now on this is drawn. */
+  show(picture: Picture): void;
   /** Pixels for each point of the screen, and how often the shadows are drawn. */
   setDetail(detail: Pick<Detail, 'pixelRatio' | 'shadowEvery'>): void;
   dispose(): void;
@@ -32,8 +40,9 @@ export interface View {
   warmUp(...worlds: (() => void)[]): Promise<void>;
 }
 
-/** Draws one scene to a canvas. */
-export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: PerspectiveCamera, quality: Quality): View {
+/** Draws one scene at a time to a canvas. */
+export function createView(canvas: HTMLCanvasElement, first: Picture, quality: Quality): View {
+  let { scene, lens: camera } = first;
   const renderer = new WebGLRenderer({ canvas, antialias: !quality.bloom, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -42,10 +51,11 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
   renderer.info.autoReset = false; // one count for the whole frame, all passes included
 
   let composer: EffectComposer | null = null;
+  const drawing = new RenderPass(scene, camera);
   let glow: UnrealBloomPass | null = null;
   if (quality.bloom) {
     composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
-    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(drawing);
     glow = new UnrealBloomPass(new Vector2(1, 1), 0, 0.5, 1.25); // works at half resolution
     composer.addPass(glow);
     composer.addPass(new OutputPass());
@@ -91,6 +101,11 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
       renderer.shadowMap.autoUpdate = shadowEvery === 1;
     },
     render,
+    show(picture) {
+      scene = drawing.scene = picture.scene;
+      camera = drawing.camera = picture.lens;
+      stale = true;
+    },
     setLight(exposure, bloom) {
       renderer.toneMappingExposure = exposure;
       if (glow) glow.strength = bloom;

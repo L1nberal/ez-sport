@@ -17,24 +17,20 @@ interface Finger {
   y: number;
 }
 
-export interface TouchHandlers extends DragHandlers {
-  interact(): void;
-}
-
 export interface TouchControls {
   /** What labels must not cover. */
   readonly keepClear: readonly HTMLElement[];
   sample(): ScreenInput;
   release(): void;
   set enabled(value: boolean);
-  /** Shows the button for the place the player stands at. */
-  set canInteract(value: boolean);
+  /** Shows the button for the place the player stands at, and says what it does. */
+  set interact(action: (() => void) | null);
   /** Touch controls make room when the keyboard is used. */
   keyboardUsed(): void;
 }
 
 /** Joystick under the left thumb, camera under any other finger, and buttons for jump and interact. */
-export function createTouchControls(stage: HTMLElement, ui: HTMLElement, handlers: TouchHandlers): TouchControls {
+export function createTouchControls(stage: HTMLElement, ui: HTMLElement, handlers: DragHandlers): TouchControls {
   const knob = el('div', 'joystick-knob');
   const base = el('div', 'joystick', knob);
   const jump = el('button', 'touch-button touch-jump', createGlyph('jump', 34));
@@ -52,6 +48,7 @@ export function createTouchControls(stage: HTMLElement, ui: HTMLElement, handler
   setMode(window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys');
 
   let enabled = true;
+  let action: (() => void) | null = null;
   let stick: Finger | null = null;
   let look: Finger | null = null;
   /** A finger that landed on a label and may still be a tap. */
@@ -163,7 +160,7 @@ export function createTouchControls(stage: HTMLElement, ui: HTMLElement, handler
     else jump.blur();
   });
   onPress(interact, () => {
-    if (enabled) handlers.interact();
+    if (enabled) action?.();
   });
 
   // The page itself never zooms, scrolls or shows a menu while playing.
@@ -185,9 +182,10 @@ export function createTouchControls(stage: HTMLElement, ui: HTMLElement, handler
       enabled = value;
       if (!value) release();
     },
-    set canInteract(value: boolean) {
-      interact.classList.toggle('is-open', value);
-      interact.inert = !value;
+    set interact(value: (() => void) | null) {
+      action = value;
+      interact.classList.toggle('is-open', value !== null);
+      interact.inert = value === null;
     },
     keyboardUsed: () => setMode('keys'),
   };

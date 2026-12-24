@@ -1,0 +1,308 @@
+import {
+  AutoRun,
+  CAMPUS,
+  createPlayer,
+  type MoodId,
+  type MoveInput,
+  NavGrid,
+  type PlayerState,
+  stepPlayer,
+  TICK,
+  type Zone,
+} from '@racket/shared';
+import { PerspectiveCamera, Scene } from 'three';
+import { createColliderOutlines } from '../engine/colliderOutlines.ts';
+import { type Blocker, FollowCamera } from '../engine/followCamera.ts';
+import { STUDIO_ROOM, StudioView } from '../engine/studioView.ts';
+import { cameraRelative } from '../input/cameraRelative.ts';
+import { isTyping } from '../input/keyboardMouse.ts';
+import { vi } from '../i18n/vi.ts';
+import { createHud } from '../ui/hud.ts';
+import { createCreditsPanel } from '../ui/creditsPanel.ts';
+import { createInfoPanel } from '../ui/infoPanel.ts';
+import { createMinimap } from '../ui/minimap.ts';
+import { createMenuButton } from '../ui/menuButton.ts';
+import { createMoodButton } from '../ui/moodButton.ts';
+import { createSaveCode } from '../ui/saveCode.ts';
+import { createStudio } from '../ui/studio.ts';
+import { createWelcomeCard } from '../ui/welcomeCard.ts';
+import { createWorldLabels } from '../ui/worldLabels.ts';
+import { zoneAt } from '../ui/zoneAt.ts';
+import { createZonePrompt } from '../ui/zonePrompt.ts';
+import { buildCampus } from '../world/buildCampus.ts';
+import { createChibi } from '../world/chibi/index.ts';
+import { createNameTag } from '../world/nameTag.ts';
+import { createRunMarker } from '../world/runMarker.ts';
+import { playerAt, setWorldDetail, wallsOpen } from '../world/stage.ts';
+import { addDaylight } from '../world/sky.ts';
+import { mix, mixAngle } from './mix.ts';
+import type { Place, Shell } from './place.ts';
+
+/** The key hints go away after this much running. */
+const HINT_SECONDS = 4;
+/** The welcome card goes away after this much walking. */
+const WELCOME_SECONDS = 6;
+
+export interface CampusPlace extends Place {
+  readonly player: PlayerState;
+  readonly yaw: number;
+  readonly running: boolean;
+  readonly mood: MoodId;
+  setMood(id: MoodId): void;
+  /** For browser tests: puts the player somewhere. */
+  place(x: number, z: number, yaw: number, towards?: boolean): void;
+  setTime(seconds: number): void;
+  readonly blinking: boolean;
+  /** Name tags that are close enough to be drawn. */
+  readonly tags: number;
+  welcome(): void;
+  loadModels(): Promise<void>;
+  /** Closes everything that lies over the game. */
+  closePanels(): void;
+}
+
+/** The campus: walking about, the places in it, and the player's own things. */
+export function createCampusPlace(shell: Shell): CampusPlace {
+  const { ui, quality, store, viewport, toast, keys, touch, block } = shell;
+  const scene = new Scene();
+  const lens = new PerspectiveCamera(46, 1, 0.3, 700);
+  const daylight = addDaylight(scene, quality, store.save.mood);
+  const campus = buildCampus(quality);
+  const avatar = createChibi(store.save.look);
+  const tag = createNameTag(store.save.nickname, 'player');
+  avatar.group.add(tag.sprite);
+  let shownPlain = false;
+  const marker = createRunMarker();
+  campus.watch(lens);
+  scene.add(campus.group, avatar.group, marker.group);
+
+  const blockers: Blocker[] = CAMPUS.arenas.map((arena) => ({
+    solid: CAMPUS.colliders.find((c) => c.id === arena.id)!,
+    height: arena.height + 3,
+  }));
+  // Only the bowl and trophy in the middle of the fountain are tall enough to hide the player.
+  blockers.push({ solid: { id: 'trophy', kind: 'circle', x: CAMPUS.fountain.x, z: CAMPUS.fountain.z, r: 2.2 }, height: 5.3 });
+  const camera = new FollowCamera(blockers);
+  const studioView = new StudioView(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let current = createPlayer(CAMPUS.spawn.x, CAMPUS.spawn.z);
+  let previous = current;
+  const autoRun = new AutoRun(new NavGrid(CAMPUS, CAMPUS.player.radius));
+  let zone: Zone | null = null;
+  let active = false;
+
+  const onRunTo = (x: number, z: number) => {
+    if (shell.isBlocked) return;
+    autoRun.start({ x, z }, current);
+    welcome.close();
+  };
+  /** The way the character looks in the studio, and whether it hops on the next step. */
+  let pose = 0;
+  let hop = false;
+  const openStudio = () => {
+    if (!shell.isBlocked) studio.open();
+  };
+  const hud = createHud(ui, openStudio);
+  hud.show(store.save.nickname, store.save.look, store.save.coins);
+  const minimap = createMinimap(ui, onRunTo);
+  const setMood = (id: MoodId) => {
+    mood = id;
+    moodButton.mood = id;
+    daylight.setMood(id);
+  };
+  let mood = store.save.mood;
+  const moodButton = createMoodButton(ui, (id) => {
+    store.update({ mood: id });
+    toast.show(vi.mood.names[id]);
+  });
+  moodButton.mood = mood;
+  const credits = createCreditsPanel(ui, (open) => block('panel', open));
+  const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open });
+  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element], onRunTo);
+  const studio = createStudio(ui, {
+    current: () => store.save,
+    change(part) {
+      hop = true;
+      // The face that was just chosen should be seen, not a smile.
+      if (part.look && part.look.expression === store.save.look.expression) avatar.cheer();
+      store.update(part);
+    },
+    turn: (dx) => (pose += dx * 0.012),
+    onToggle(open) {
+      block('studio', open);
+      if (open) {
+        pose = camera.clearYaw(current, CAMPUS.colliders, STUDIO_ROOM);
+        studioView.open(pose);
+      } else {
+        studioView.close();
+      }
+    },
+  });
+  const welcome = createWelcomeCard(ui, () => store.update({ welcomed: true }), openStudio);
+  const saveCode = createSaveCode(
+    ui,
+    () => store.save,
+    (character) => store.update(character),
+    (message) => toast.show(message),
+    (open) => block('panel', open),
+  );
+  store.onChange((save, before) => {
+    if (save.look !== before.look) avatar.setLook(save.look);
+    if (save.nickname !== before.nickname) tag.setText(save.nickname);
+    if (save.mood !== before.mood) setMood(save.mood);
+    hud.show(save.nickname, save.look, save.coins);
+    studio.refresh();
+    if (save.welcomed) welcome.close();
+    else if (welcome.isOpen) welcome.show(save.nickname);
+  });
+  const panel = createInfoPanel(ui, (open) => block('panel', open));
+  const openPanel = () => {
+    if (zone && !shell.isBlocked) panel.open(zone);
+  };
+  const prompt = createZonePrompt(ui, openPanel);
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) return;
+    if (!active) return;
+    if (zone && !shell.isBlocked) event.preventDefault();
+    openPanel();
+  });
+
+  let movedFor = 0;
+  /** The automatic run steers, unless the player does. */
+  const steer = (manual: MoveInput): MoveInput => {
+    if (!autoRun.active) return manual;
+    const run = autoRun.update(current, manual, TICK);
+    if (run.status === 'blocked') toast.show(vi.blocked);
+    return run.status === 'cancelled' ? manual : { moveX: run.moveX, moveZ: run.moveZ, jump: false };
+  };
+  const step = () => {
+    const typed = keys.sample();
+    const touched = touch.sample();
+    const right = typed.right || touched.right;
+    const forward = typed.forward || touched.forward;
+    const jump = typed.jump || touched.jump || hop;
+    hop = false;
+    const move = cameraRelative(right, forward, camera.yaw);
+    previous = current;
+    current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK);
+    if (studio.isOpen) current = { ...current, facing: mixAngle(current.facing, Math.atan2(Math.sin(pose), Math.cos(pose)), 1 - Math.exp(-14 * TICK)) };
+    if (right !== 0 || forward !== 0) movedFor += TICK;
+    if (movedFor > HINT_SECONDS) hud.hideHints();
+    if (movedFor > WELCOME_SECONDS) welcome.close();
+    const next = zoneAt(current.x, current.z, zone);
+    if (next !== zone) {
+      zone = next;
+      prompt.show(zone);
+      touch.interact = zone ? openPanel : null;
+    }
+  };
+
+  camera.snapTo(current);
+  let time = 0;
+  let shownFacing = current.facing;
+  const draw = (alpha: number, dt: number) => {
+    time += dt;
+    const shown = {
+      x: mix(previous.x, current.x, alpha),
+      y: mix(previous.y, current.y, alpha),
+      z: mix(previous.z, current.z, alpha),
+    };
+    const facing = mixAngle(previous.facing, current.facing, alpha);
+    const turning = dt > 0 ? (mixAngle(shownFacing, facing, 1) - shownFacing) / dt : 0;
+    shownFacing = facing;
+
+    avatar.group.position.set(shown.x, 0, shown.z);
+    avatar.group.rotation.y = facing;
+    avatar.update(
+      {
+        speed: Math.hypot(current.vx, current.vz),
+        height: shown.y,
+        verticalSpeed: current.vy,
+        grounded: current.grounded,
+        turning,
+      },
+      dt,
+    );
+    campus.animate(time, dt, shown);
+    daylight.animate(time, dt);
+    daylight.follow(shown.x, shown.z);
+    camera.update(shown, dt);
+    lens.position.set(camera.position.x, camera.position.y, camera.position.z);
+    lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
+    playerAt.value.set(shown.x, shown.y + 1.3, shown.z);
+    wallsOpen.value = camera.inside;
+    studioView.update(lens, camera, shown, viewport, studio.offset, dt);
+    lens.updateMatrixWorld();
+    tag.update(lens, viewport.height, avatar.top, 0, daylight.exposure);
+    for (const person of campus.people) {
+      person.tag.update(lens, viewport.height, person.chibi.top, Math.hypot(person.x - shown.x, person.z - shown.z), daylight.exposure);
+    }
+    marker.update(autoRun.path.at(-1), time);
+    minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path }, time);
+    labels.update(lens, zone, dt);
+  };
+
+  if (shell.debugging) {
+    const outlines = createColliderOutlines();
+    outlines.visible = false;
+    scene.add(outlines);
+    window.addEventListener('keydown', (event) => {
+      if (event.code === 'KeyC') outlines.visible = !outlines.visible;
+    });
+  }
+
+  return {
+    scene,
+    lens,
+    light: daylight,
+    variants: [() => setWorldDetail({ sparse: true, plain: true })],
+    renew: daylight.reflect,
+    setDetail(now, atOnce = false) {
+      campus.setMirror(now.mirror);
+      if (atOnce || now.plain === shownPlain) setWorldDetail(now);
+      else daylight.swapShadows(() => setWorldDetail(now));
+      shownPlain = now.plain;
+    },
+    enter: () => (active = true),
+    leave: () => (active = false),
+    step,
+    draw,
+    drag: (dx, dy) => camera.drag(dx, dy),
+    dragEnd: () => camera.dragEnd(),
+    blocked: (on) => {
+      if (on) autoRun.cancel();
+    },
+    get player() {
+      return current;
+    },
+    get yaw() {
+      return camera.yaw;
+    },
+    get running() {
+      return autoRun.active;
+    },
+    get mood() {
+      return mood;
+    },
+    setMood,
+    place(x, z, yaw, towards = false) {
+      current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + (towards ? 0 : Math.PI), 1) };
+      previous = current;
+      autoRun.cancel();
+      camera.snapTo(current, yaw);
+    },
+    setTime: (seconds) => (time = seconds),
+    get blinking() {
+      return avatar.blinking;
+    },
+    get tags() {
+      return [tag, ...campus.people.map((p) => p.tag)].filter((t) => t.sprite.visible).length;
+    },
+    welcome: () => welcome.show(store.save.nickname),
+    loadModels: campus.loadModels,
+    closePanels() {
+      panel.close();
+      credits.close();
+      saveCode.close();
+    },
+  };
+}
