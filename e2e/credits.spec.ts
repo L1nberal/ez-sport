@@ -38,6 +38,7 @@ test('the credits work with the keyboard, and the player waits', async ({ page, 
   await menuButton(page).focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect(item(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toBeVisible();

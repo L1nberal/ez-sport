@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { vi } from '../packages/client/src/i18n/vi.ts';
-import { colours, open, place, player, speed } from './game.ts';
+import { colours, loseGraphics, open, place, player, speed } from './game.ts';
 
 const DRAWN = 40;
 
@@ -9,18 +9,6 @@ async function expectWalking(page: Page): Promise<void> {
   await page.keyboard.down('KeyW');
   await expect.poll(async () => (await player(page)).z).toBeLessThan(from.z - 1);
   await page.keyboard.up('KeyW');
-}
-
-/** Takes the graphics away. Returns a way to give them back. */
-async function loseGraphics(page: Page) {
-  const extension = await page.evaluateHandle(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
-    canvas.dataset.first = 'yes';
-    const lose = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
-    lose.loseContext();
-    return lose;
-  });
-  return () => extension.evaluate((lose) => lose.restoreContext());
 }
 
 const setHidden = (page: Page, hidden: boolean) =>

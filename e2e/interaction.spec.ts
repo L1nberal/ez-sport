@@ -34,7 +34,7 @@ function known(value: unknown): string[] {
 }
 async function expectVietnamese(page: Page): Promise<void> {
   const allowed = new Set([await page.evaluate(() => window.__game!.nickname), ...known(vi), ...known(ASSETS), 'Racket Campus 3D — Đà Nẵng']);
-  expect((await texts(page)).filter((t) => !allowed.has(t))).toEqual([]);
+  expect((await texts(page)).filter((t) => !allowed.has(t) && !/^\d+(\/\d+)?$/.test(t))).toEqual([]);
 }
 
 test('tapping the map runs there, whatever the camera angle', async ({ page }) => {

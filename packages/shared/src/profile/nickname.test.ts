@@ -31,6 +31,10 @@ test('length counts what people see', () => {
   expect(cleanNickname('An')).toBe('An');
 });
 
+test('letters that join into one character cannot make a name huge', () => {
+  expect(cleanNickname('\u0915\u094D'.repeat(200) + '\u0915')).toBeNull();
+});
+
 test('a name needs a letter or digit, and marks cannot pile up', () => {
   expect(cleanNickname('._-')).toBeNull();
   expect(cleanNickname('\u0301\u0301\u0301')).toBeNull();

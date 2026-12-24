@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import type {} from '../packages/client/src/game.ts';
 
 export async function open(page: Page): Promise<void> {
@@ -57,3 +57,18 @@ export const average = (page: Page, part = { x: 0, y: 0, width: 1, height: 1 }) 
       }),
     part,
   );
+
+/** Takes the graphics away. Returns a way to give them back. */
+export async function loseGraphics(page: Page) {
+  const extension = await page.evaluateHandle(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
+    canvas.dataset.first = 'yes';
+    const lose = canvas.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    lose.loseContext();
+    return lose;
+  });
+  return () => extension.evaluate((lose) => lose.restoreContext());
+}
+
+/** A tap on phones, a click with a mouse. */
+export const press = (target: Locator, isMobile: boolean) => (isMobile ? target.tap() : target.click());
