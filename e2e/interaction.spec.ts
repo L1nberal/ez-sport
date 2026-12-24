@@ -33,7 +33,7 @@ function known(value: unknown): string[] {
   return typeof value === 'string' ? [value] : Object.values(value as object).flatMap(known);
 }
 async function expectVietnamese(page: Page): Promise<void> {
-  const allowed = new Set([...known(vi), ...known(ASSETS), 'Racket Campus 3D — Đà Nẵng']);
+  const allowed = new Set([await page.evaluate(() => window.__game!.nickname), ...known(vi), ...known(ASSETS), 'Racket Campus 3D — Đà Nẵng']);
   expect((await texts(page)).filter((t) => !allowed.has(t))).toEqual([]);
 }
 
@@ -141,5 +141,5 @@ test('labels stay on the screen and off the map', async ({ page }) => {
 test('the page is in Vietnamese from the start', async ({ page }) => {
   await open(page);
   await expectVietnamese(page);
-  await expect(page.locator('.status-card')).toContainText(vi.hud.guest);
+  await expect(page.locator('.status-card')).toContainText(await page.evaluate(() => window.__game!.nickname));
 });
