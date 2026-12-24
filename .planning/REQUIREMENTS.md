@@ -28,10 +28,10 @@ Requirements for the first public release. Each maps to roadmap phases.
 ### Avatar
 
 - [x] **AVT-01**: Player's character is a modelled, animated chibi (idle, run, jump)
-- [ ] **AVT-02**: Player can choose from at least four working hair or hat styles
-- [ ] **AVT-03**: Player can choose from at least four distinct face expressions, and characters blink
-- [ ] **AVT-04**: Player can choose a shirt colour
-- [ ] **AVT-05**: Player can set a nickname, shown as a name tag above their character; every player and NPC has a name tag
+- [x] **AVT-02**: Player can choose from at least four working hair or hat styles
+- [x] **AVT-03**: Player can choose from at least four distinct face expressions, and characters blink
+- [x] **AVT-04**: Player can choose a shirt colour
+- [x] **AVT-05**: Player can set a nickname, shown as a name tag above their character; every player and NPC has a name tag
 - [ ] **AVT-06**: The avatar looks the same in the studio preview, the campus, matches, and on other players' screens
 
 ### Controls and Devices
@@ -39,7 +39,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 - [ ] **CTL-01**: Player can do everything with keyboard and mouse on desktop
 - [ ] **CTL-02**: Player can do everything in the campus on a phone: joystick to move, drag to turn the camera, buttons to jump and interact
 - [ ] **CTL-03**: Player can play a full match on a phone with a swing control and shot buttons
-- [ ] **CTL-04**: Typing a nickname, including with Telex or VNI input, never moves the character or triggers game actions
+- [x] **CTL-04**: Typing a nickname, including with Telex or VNI input, never moves the character or triggers game actions
 - [ ] **CTL-05**: On phones the game asks for landscape, and does not zoom, scroll or select text by accident
 - [ ] **CTL-06**: The game stays playable (30 fps or better) on a mid-range phone by lowering visual detail automatically
 - [ ] **CTL-07**: The game recovers without a manual reload after the browser drops the graphics context or the tab is backgrounded
@@ -78,9 +78,9 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Guest Play
 
-- [ ] **GST-01**: A new visitor can be walking the campus within about 30 seconds, with no sign-up and an optional nickname
-- [ ] **GST-02**: Avatar and coins are saved in the browser and restored on the next visit
-- [ ] **GST-03**: Player can export a code and import it on any device to restore their avatar and coins, with a clear note that guest data lives in the browser
+- [x] **GST-01**: A new visitor can be walking the campus within about 30 seconds, with no sign-up and an optional nickname
+- [x] **GST-02**: Avatar and coins are saved in the browser and restored on the next visit
+- [x] **GST-03**: Player can export a code and import it on any device to restore their avatar and coins, with a clear note that guest data lives in the browser
 
 ### Launch
 
@@ -149,15 +149,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WLD-07 | Phase 1 | Complete |
 | WLD-08 | Phase 3 | Pending |
 | AVT-01 | Phase 2 | Complete |
-| AVT-02 | Phase 2 | Pending |
-| AVT-03 | Phase 2 | Pending |
-| AVT-04 | Phase 2 | Pending |
-| AVT-05 | Phase 2 | Pending |
+| AVT-02 | Phase 2 | Complete |
+| AVT-03 | Phase 2 | Complete |
+| AVT-04 | Phase 2 | Complete |
+| AVT-05 | Phase 2 | Complete |
 | AVT-06 | Phase 4 | Pending |
 | CTL-01 | Phase 3 | Pending |
 | CTL-02 | Phase 1 | Pending |
 | CTL-03 | Phase 3 | Pending |
-| CTL-04 | Phase 2 | Pending |
+| CTL-04 | Phase 2 | Complete |
 | CTL-05 | Phase 1 | Pending |
 | CTL-06 | Phase 2 | Pending |
 | CTL-07 | Phase 1 | Pending |
@@ -184,9 +184,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ONL-07 | Phase 5 | Pending |
 | ONL-08 | Phase 5 | Pending |
 | ONL-09 | Phase 4 | Pending |
-| GST-01 | Phase 2 | Pending |
-| GST-02 | Phase 2 | Pending |
-| GST-03 | Phase 2 | Pending |
+| GST-01 | Phase 2 | Complete |
+| GST-02 | Phase 2 | Complete |
+| GST-03 | Phase 2 | Complete |
 | LNC-01 | Phase 4 | Pending |
 | LNC-02 | Phase 5 | Pending |
 | LNC-03 | Phase 4 | Pending |
