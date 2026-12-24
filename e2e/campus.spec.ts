@@ -75,6 +75,7 @@ test('30 seconds of running, with frame times recorded', async ({ page }, info) 
     await page.waitForTimeout(1100);
     await dragCamera(page, turn % 5 === 4 ? -300 : 170);
     if (turn % 3 === 0) await page.keyboard.press('Space');
+    if (turn % 7 === 6) await page.locator('.mood-button').click(); // through all times of day
   }
   await page.keyboard.up('KeyW');
   const frames = [...(await page.evaluate(() => window.__game!.frames))].sort((a, b) => a - b);
