@@ -7,4 +7,5 @@ Open the address with `?debug=1`. The second line of the numbers covers the last
 | iPhone | Safari | untested | untested | untested | untested | untested | untested | untested | untested |
 | Android phone | Chrome | untested | untested | untested | untested | untested | untested | untested | untested |
 
-Look and motion approved by the owner: **not yet**
+Owner on the desktop browser, 2026-12-24: "it looks quite good on desktop browser".
+Owner on a phone: **not yet**
