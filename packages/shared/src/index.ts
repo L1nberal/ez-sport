@@ -10,6 +10,28 @@ export { COURT, isIn, netTop, serviceCourt, type CourtSide, type End, type Mode 
 export { predictFlight, stepShuttle, type Flight, type Shuttle, type ShuttleEvent } from './sim/match/shuttle.ts';
 export { aimShot, shotFrom, type Shot, type ShotKind, type Spot } from './sim/match/shots.ts';
 export {
+  createMatch,
+  FULL_CHARGE,
+  homeOf,
+  IDEAL_CHARGE,
+  NO_INPUT,
+  receivingSeat,
+  servePower,
+  servingSeat,
+  stepMatch,
+  type Body,
+  type BotLevel,
+  type MatchConfig,
+  type MatchEvent,
+  type MatchInput,
+  type MatchState,
+  type Phase,
+  type Reason,
+  type Seat,
+} from './sim/match/match.ts';
+export { createLocalSession, type MatchSession } from './sim/match/session.ts';
+export { REACH, REACH_TOP, stretch, SWING_TICKS, type Button, type Place, type Swing } from './sim/match/swing.ts';
+export {
   awardRally,
   newScore,
   receiverOf,
