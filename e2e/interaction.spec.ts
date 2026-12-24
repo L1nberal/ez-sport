@@ -1,19 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CAMPUS } from '@racket/shared';
-import type {} from '../packages/client/src/game.ts';
 import { vi } from '../packages/client/src/i18n/vi.ts';
 import { worldToMap } from '../packages/client/src/ui/mapView.ts';
+import { open, place, player } from './game.ts';
 
 const ANGLES = [0, 2.1, -1.4];
 
-async function open(page: Page): Promise<void> {
-  await page.goto('/?debug=1');
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  await expect(page.locator('.loading')).toHaveCount(0);
-}
-const player = (page: Page) => page.evaluate(() => ({ ...window.__game!.player }));
-const place = (page: Page, x: number, z: number, yaw = 0) =>
-  page.evaluate(([px, pz, a]) => window.__game!.place(px!, pz!, a!), [x, z, yaw]);
 const arrived = (page: Page) => expect.poll(() => page.evaluate(() => window.__game!.running), { timeout: 15_000 }).toBe(false);
 
 async function tapMap(page: Page, x: number, z: number): Promise<void> {

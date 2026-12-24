@@ -15,14 +15,19 @@ import { createColliderOutlines } from './engine/colliderOutlines.ts';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { type Blocker, FollowCamera } from './engine/followCamera.ts';
 import { chooseQuality } from './engine/quality.ts';
-import { createView } from './engine/renderer.ts';
+import { createLifecycle } from './engine/lifecycle.ts';
+import { createView, type View } from './engine/renderer.ts';
+import { createViewport } from './engine/viewport.ts';
 import { cameraRelative } from './input/cameraRelative.ts';
 import { isTyping, KeyboardMouse } from './input/keyboardMouse.ts';
+import { createTouchControls } from './input/touchControls.ts';
 import { vi } from './i18n/vi.ts';
 import { createHud } from './ui/hud.ts';
 import { createInfoPanel } from './ui/infoPanel.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createMinimap } from './ui/minimap.ts';
+import { createRecoveryNotice } from './ui/recoveryNotice.ts';
+import { createRotatePrompt } from './ui/rotatePrompt.ts';
 import { createToast } from './ui/toast.ts';
 import { createWorldLabels } from './ui/worldLabels.ts';
 import { zoneAt } from './ui/zoneAt.ts';
@@ -79,7 +84,7 @@ const nextPaint = () =>
     window.setTimeout(resolve, 200);
   });
 
-export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<void> {
+export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const debugging = params.get('debug') === '1';
   const quality = chooseQuality(params);
@@ -90,9 +95,9 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
 
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
-  const view = createView(canvas, scene, lens, quality);
+  let view: View;
+  const viewport = createViewport(() => view?.resize(viewport.width, viewport.height));
   const daylight = addDaylight(scene, quality);
-  daylight.reflect(view.renderer);
   const campus = buildCampus(quality);
   const avatar = createChibi(PLAYER_LOOK);
   const marker = createRunMarker();
@@ -105,10 +110,12 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
   // Only the bowl and trophy in the middle of the fountain are tall enough to hide the player.
   blockers.push({ solid: { id: 'trophy', kind: 'circle', x: CAMPUS.fountain.x, z: CAMPUS.fountain.z, r: 2.2 }, height: 5.3 });
   const camera = new FollowCamera(blockers);
-  const input = new KeyboardMouse(canvas, {
-    drag: (dx, dy) => camera.drag(dx, dy),
+  const look = {
+    drag: (dx: number, dy: number) => camera.drag(dx, dy),
     dragEnd: () => camera.dragEnd(),
-  });
+  };
+  const touch = createTouchControls(stage, ui, { ...look, interact: () => openPanel() });
+  const keys = new KeyboardMouse(stage, { ...look, keyUsed: () => touch.keyboardUsed() });
 
   const loop = new FixedLoop();
   let current = createPlayer(CAMPUS.spawn.x, CAMPUS.spawn.z);
@@ -116,19 +123,34 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
   const autoRun = new AutoRun(new NavGrid(CAMPUS, CAMPUS.player.radius));
   let zone: Zone | null = null;
 
-  const onRunTo = (x: number, z: number) => autoRun.start({ x, z }, current);
+  /** Why the player cannot be controlled right now. */
+  const blocks = new Set<'panel' | 'upright' | 'paused'>();
+  const block = (reason: 'panel' | 'upright' | 'paused', on: boolean) => {
+    if (on) {
+      blocks.add(reason);
+      autoRun.cancel();
+    } else {
+      blocks.delete(reason);
+    }
+    keys.enabled = touch.enabled = blocks.size === 0;
+  };
+
+  const onRunTo = (x: number, z: number) => {
+    if (blocks.size === 0) autoRun.start({ x, z }, current);
+  };
   const hud = createHud(ui, PLAYER_LOOK);
   const minimap = createMinimap(ui, onRunTo);
-  const labels = createWorldLabels(ui, [...hud.keepClear, minimap.element], onRunTo);
+  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element], onRunTo);
   const toast = createToast(ui);
-  const panel = createInfoPanel(ui, (open) => {
-    input.enabled = !open;
-    if (open) autoRun.cancel();
-  });
+  const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
-    if (zone) panel.open(zone);
+    if (zone && blocks.size === 0) panel.open(zone);
   };
   const prompt = createZonePrompt(ui, openPanel);
+  createRotatePrompt(ui, (covering) => {
+    if (covering) panel.close();
+    block('upright', covering);
+  });
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) return;
     if (zone && !panel.isOpen) event.preventDefault();
@@ -144,7 +166,11 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
     return run.status === 'cancelled' ? manual : { moveX: run.moveX, moveZ: run.moveZ, jump: false };
   };
   const step = () => {
-    const { right, forward, jump } = input.sample();
+    const typed = keys.sample();
+    const touched = touch.sample();
+    const right = typed.right || touched.right;
+    const forward = typed.forward || touched.forward;
+    const jump = typed.jump || touched.jump;
     const move = cameraRelative(right, forward, camera.yaw);
     previous = current;
     current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK);
@@ -153,6 +179,7 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
     if (next !== zone) {
       zone = next;
       prompt.show(zone);
+      touch.canInteract = zone !== null;
     }
   };
 
@@ -198,7 +225,7 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
   let overlay: DebugOverlay | null = null;
   let frames: number[] = [];
   if (debugging) {
-    overlay = new DebugOverlay(view.renderer, ui);
+    overlay = new DebugOverlay(() => view.renderer, ui);
     const outlines = createColliderOutlines();
     outlines.visible = false;
     scene.add(outlines);
@@ -234,16 +261,46 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
     };
   }
 
-  await view.warmUp();
+  let request = 0;
   const frame = (now: number) => {
     const dt = last === 0 ? 0 : Math.min((now - last) / 1000, MAX_FRAME);
     if (last > 0 && debugging) frames.push(now - last);
     last = now;
     draw(loop.advance(now, step), dt);
     overlay?.frame(now);
-    requestAnimationFrame(frame);
+    request = requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
+  const lifecycle = createLifecycle({
+    notice: createRecoveryNotice(ui),
+    async build(onLost) {
+      const canvas = document.createElement('canvas');
+      canvas.id = 'game';
+      canvas.addEventListener('webglcontextlost', (event) => {
+        event.preventDefault(); // allows the browser to bring it back
+        onLost();
+      });
+      stage.replaceChildren(canvas);
+      const next = createView(canvas, scene, lens, quality);
+      next.resize(viewport.width, viewport.height);
+      daylight.reflect(next.renderer);
+      await next.warmUp();
+      if (next.renderer.getContext().isContextLost()) throw new Error('Lost while preparing');
+      view = next;
+      return next;
+    },
+    start() {
+      loop.reset();
+      last = 0;
+      overlay?.resume();
+      block('paused', false);
+      request = requestAnimationFrame(frame);
+    },
+    stop() {
+      cancelAnimationFrame(request);
+      block('paused', true);
+    },
+  });
+  await lifecycle.begin();
   loading.hide();
   document.documentElement.dataset.ready = 'true';
 }

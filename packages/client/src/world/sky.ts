@@ -126,7 +126,7 @@ export interface Daylight {
   readonly animate: Animate;
   /** Keeps the shadowed area around the player. */
   follow(x: number, z: number): void;
-  /** Creates sky reflections. Needed again if the graphics context is lost. */
+  /** Creates what lives only in graphics memory. Needed again for every new renderer. */
   reflect(renderer: WebGLRenderer): void;
 }
 
@@ -173,6 +173,9 @@ export function addDaylight(scene: Scene, quality: Quality): Daylight {
       sun.position.copy(center).addScaledVector(SUN_DIRECTION, 80);
     },
     reflect(renderer) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      scene.environment?.dispose();
       const reflected = new Scene();
       reflected.add(createDome());
       const generator = new PMREMGenerator(renderer);

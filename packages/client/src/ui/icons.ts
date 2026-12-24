@@ -83,6 +83,41 @@ const DRAWINGS: Record<ZoneId, (ctx: CanvasRenderingContext2D, hole: string) => 
   },
 };
 
+const GLYPHS = {
+  jump(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    ctx.moveTo(5, 11.5);
+    ctx.lineTo(12, 4.5);
+    ctx.lineTo(19, 11.5);
+    ctx.moveTo(5, 19);
+    ctx.lineTo(12, 12);
+    ctx.lineTo(19, 19);
+    ctx.stroke();
+  },
+  info(ctx: CanvasRenderingContext2D) {
+    circle(ctx, 12, 5, 2);
+    ctx.beginPath();
+    ctx.moveTo(12, 11);
+    ctx.lineTo(12, 19.5);
+    ctx.stroke();
+  },
+};
+
+/** A plain white sign for a button. */
+export function createGlyph(name: keyof typeof GLYPHS, size: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * 3;
+  canvas.style.width = canvas.style.height = `${size}px`;
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(size / 8, size / 8);
+  ctx.strokeStyle = ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  GLYPHS[name](ctx);
+  return canvas;
+}
+
 export const zoneColor = (id: ZoneId) => css(PALETTE[id]);
 
 /** Draws a round badge centred on (x, y). */

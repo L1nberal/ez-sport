@@ -18,22 +18,34 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
   background: #dcefff;
   font-family: var(--font-sans);
   font-weight: 500;
+}
+
+#stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--app-width, 100vw);
+  height: var(--app-height, 100dvh);
+  touch-action: none;
+  cursor: grab;
+}
+
+#stage:active {
+  cursor: grabbing;
 }
 
 #game {
   display: block;
   width: 100%;
   height: 100%;
-  touch-action: none;
-  user-select: none;
-  cursor: grab;
-}
-
-#game:active {
-  cursor: grabbing;
 }
 
 /* The interface: only its own controls catch the pointer. */
@@ -44,11 +56,13 @@ body {
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
   --left: max(var(--edge), env(safe-area-inset-left));
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--app-width, 100vw);
+  height: var(--app-height, 100dvh);
   overflow: hidden;
   color: #fff;
   line-height: 1.4;
-  user-select: none;
   -webkit-tap-highlight-color: transparent;
   pointer-events: none;
 }
@@ -216,6 +230,7 @@ kbd {
   font-size: 13.5px;
   font-weight: 700;
   white-space: nowrap;
+  touch-action: none !important; /* a thumb that lands here can still steer */
   opacity: 0;
   visibility: hidden;
   will-change: transform;
@@ -474,11 +489,200 @@ kbd {
   }
 }
 
-/* Touch screens have no keys to talk about. */
-@media (pointer: coarse) {
-  .hints,
-  .action kbd {
-    display: none;
+/* Thumbs: a joystick on the left, buttons on the right. */
+.touch-controls {
+  display: none;
+}
+
+[data-input='touch'] .touch-controls {
+  display: block;
+}
+
+/* No keys to talk about. */
+[data-input='touch'] .hints,
+[data-input='touch'] .action kbd {
+  display: none;
+}
+
+.joystick {
+  position: absolute;
+  left: calc(var(--left) + 86px);
+  top: calc(100% - var(--bottom) - 82px);
+  width: 128px;
+  height: 128px;
+  margin: -64px 0 0 -64px;
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: 50%;
+  background: rgb(15 23 42 / 0.24);
+  opacity: 0.55;
+  transition: opacity var(--fast) var(--ease-out);
+}
+
+.joystick.is-held {
+  opacity: 1;
+}
+
+.joystick-knob {
+  position: absolute;
+  inset: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #dbe7f3);
+  box-shadow: 0 5px 14px rgb(15 23 42 / 0.4);
+  transition: transform var(--slow) var(--ease-out);
+}
+
+.is-held .joystick-knob {
+  transition: none;
+}
+
+.touch-button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 0.35);
+  touch-action: none !important;
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--fast) var(--ease-out),
+    visibility var(--slow);
+}
+
+.touch-button.is-held,
+.touch-button:active {
+  transform: scale(0.9);
+}
+
+.touch-jump {
+  right: calc(var(--right) + 14px);
+  bottom: calc(var(--bottom) + 12px);
+  width: 72px;
+  height: 72px;
+  background: rgb(16 185 129 / 0.88);
+}
+
+.touch-interact {
+  right: calc(var(--right) + 14px + 72px + 14px);
+  bottom: calc(var(--bottom) + 12px);
+  width: 60px;
+  height: 60px;
+  background: rgb(245 158 11 / 0.94);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.6);
+}
+
+.touch-interact.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+/* An upright phone. */
+.rotate {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 24px;
+  background: linear-gradient(#0b7f63, #0f172a);
+  text-align: center;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+.rotate.is-open {
+  display: flex;
+}
+
+.rotate-phone {
+  width: 74px;
+  height: 128px;
+  padding: 7px;
+  border: 4px solid #fff;
+  border-radius: 18px;
+  animation: turn 2.6s var(--ease-out) infinite;
+}
+
+.rotate-screen {
+  height: 100%;
+  border-radius: 7px;
+  background: linear-gradient(270deg, #4fa8ff, #cfe8fb 55%, #7fbf5a 56%);
+}
+
+.rotate-text {
+  font-size: 21px;
+  font-weight: 800;
+}
+
+@keyframes turn {
+  0%,
+  20% {
+    transform: none;
+  }
+  60%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+
+/* Graphics are coming back. */
+.recovery {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 23 42 / 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--slow) var(--ease-out),
+    visibility var(--slow);
+}
+
+.recovery.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.recovery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 32px;
+  background: var(--color-panel-solid);
+}
+
+.recovery-text {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.recovery [hidden] {
+  display: none;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  border: 4px solid rgb(255 255 255 / 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -489,7 +693,7 @@ kbd {
   }
 
   .minimap canvas {
-    width: 124px;
+    width: 116px;
   }
 
   .minimap {
@@ -586,6 +790,16 @@ kbd {
     transform: none;
   }
 
+  .joystick-knob,
+  .touch-button {
+    transition-property: opacity, visibility;
+  }
+
+  .rotate-phone {
+    animation: none;
+    transform: rotate(-90deg);
+  }
+
   .loading-ball,
   .loading-shadow {
     animation: none;
@@ -604,4 +818,11 @@ kbd {
   background: rgb(15 23 42 / 0.75);
   color: #d1fae5;
   font: 12px/1.4 ui-monospace, monospace;
+}
+
+@media (max-height: 500px) {
+  #debug {
+    top: 66px;
+    bottom: auto;
+  }
 }

@@ -16,13 +16,17 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import type { Quality } from './quality.ts';
 
 export interface View {
+  readonly canvas: HTMLCanvasElement;
   readonly renderer: WebGLRenderer;
+  /** Takes effect with the next frame, so the picture never flashes. */
+  resize(width: number, height: number): void;
   render(): void;
+  dispose(): void;
   /** Prepares shaders, textures and shadows, so nothing stutters later. */
   warmUp(): Promise<void>;
 }
 
-/** Draws one scene to a canvas and keeps the picture the same size as the canvas on the page. */
+/** Draws one scene to a canvas. */
 export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: PerspectiveCamera, quality: Quality): View {
   const renderer = new WebGLRenderer({ canvas, antialias: !quality.bloom, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
@@ -40,13 +44,11 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
     composer.addPass(new OutputPass());
   }
 
-  let width = 0;
-  let height = 0;
+  let wanted: { width: number; height: number } | null = null;
   const fit = () => {
-    const { clientWidth, clientHeight } = canvas;
-    if (clientWidth === 0 || clientHeight === 0 || (clientWidth === width && clientHeight === height)) return;
-    width = clientWidth;
-    height = clientHeight;
+    if (!wanted) return;
+    const { width, height } = wanted;
+    wanted = null;
     const ratio = Math.min(window.devicePixelRatio, quality.maxPixelRatio);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
@@ -64,8 +66,17 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
   };
 
   return {
+    canvas,
     renderer,
+    resize(width, height) {
+      wanted = { width, height };
+    },
     render,
+    dispose() {
+      composer?.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss(); // browsers allow only a few contexts at a time
+    },
     async warmUp() {
       fit();
       // Shaders differ between drawing to the bloom buffer and to the screen.

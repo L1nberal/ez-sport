@@ -20,6 +20,13 @@ export const vi = {
   blocked: 'Không tới được chỗ này',
   prompt: { action: 'Tìm hiểu', key: 'F' },
   panel: { close: 'Đóng' },
+  touch: { jump: 'Nhảy' },
+  rotate: 'Xoay ngang điện thoại để chơi',
+  recovery: {
+    working: 'Đang khôi phục hình ảnh…',
+    failed: 'Không khôi phục được hình ảnh',
+    retry: 'Thử lại',
+  },
   zones: {
     badminton: {
       name: 'Cầu lông',

@@ -1,13 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CAMPUS } from '@racket/shared';
-// Brings in the type of window.__game.
-import type {} from '../packages/client/src/game.ts';
-
-async function open(page: Page): Promise<void> {
-  await page.goto('/?debug=1');
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-}
-const player = (page: Page) => page.evaluate(() => ({ ...window.__game!.player }));
+import { colours, open, player } from './game.ts';
 
 async function dragCamera(page: Page, dx: number): Promise<void> {
   const { width, height } = page.viewportSize()!;
@@ -19,26 +12,7 @@ async function dragCamera(page: Page, dx: number): Promise<void> {
 
 test('the picture is really drawn', async ({ page }) => {
   await open(page);
-  // Reads the frame the game has just drawn, scaled down to a few pixels.
-  const colours = await page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        requestAnimationFrame(() => {
-          const small = document.createElement('canvas');
-          small.width = 32;
-          small.height = 18;
-          const ctx = small.getContext('2d')!;
-          ctx.drawImage(document.querySelector<HTMLCanvasElement>('#game')!, 0, 0, 32, 18);
-          const { data } = ctx.getImageData(0, 0, 32, 18);
-          const seen = new Set<string>();
-          for (let i = 0; i < data.length; i += 4) {
-            if (data[i + 3]! > 250) seen.add([data[i]! >> 4, data[i + 1]! >> 4, data[i + 2]! >> 4].join());
-          }
-          resolve(seen.size);
-        });
-      }),
-  );
-  expect(colours).toBeGreaterThan(40);
+  expect(await colours(page)).toBeGreaterThan(40);
 });
 
 test('W runs north, and follows the camera after a drag', async ({ page }) => {

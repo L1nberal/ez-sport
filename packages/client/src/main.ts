@@ -5,9 +5,9 @@ import { PROTOCOL_VERSION } from '@racket/shared';
 import { startGame } from './game.ts';
 import './styles.css';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#game');
+const stage = document.querySelector<HTMLElement>('#stage');
 const ui = document.querySelector<HTMLElement>('#ui');
-if (!canvas || !ui) throw new Error('The page is missing #game or #ui');
+if (!stage || !ui) throw new Error('The page is missing #stage or #ui');
 
 document.documentElement.dataset.protocol = String(PROTOCOL_VERSION);
-void startGame(canvas, ui);
+void startGame(stage, ui);

@@ -8,6 +8,7 @@ const CLOSING_MS = 160;
 export interface InfoPanel {
   readonly isOpen: boolean;
   open(zone: Zone): void;
+  close(): void;
 }
 
 /** A dialog about one place. The browser keeps focus inside it and gives focus back afterwards. */
@@ -46,6 +47,7 @@ export function createInfoPanel(parent: HTMLElement, onToggle: (open: boolean) =
   });
 
   return {
+    close,
     get isOpen() {
       return dialog.open;
     },

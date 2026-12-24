@@ -6,6 +6,11 @@ export interface ScreenInput {
   jump: boolean;
 }
 
+export interface KeyHandlers extends DragHandlers {
+  /** A movement key or jump was pressed. */
+  keyUsed(): void;
+}
+
 export interface DragHandlers {
   drag(dx: number, dy: number): void;
   dragEnd(): void;
@@ -31,7 +36,7 @@ export function isTyping(event: KeyboardEvent): boolean {
   );
 }
 
-/** Keyboard movement and drag-to-look. Everything is let go when the window loses focus. */
+/** Keyboard movement and drag-to-look with a mouse. Everything is let go when the window loses focus. */
 export class KeyboardMouse {
   readonly #held = new Set<string>();
   #jumpPressed = false;
@@ -39,9 +44,9 @@ export class KeyboardMouse {
   #dragPointer: number | null = null;
   #dragX = 0;
   #dragY = 0;
-  readonly #handlers: DragHandlers;
+  readonly #handlers: KeyHandlers;
 
-  constructor(surface: HTMLElement, handlers: DragHandlers) {
+  constructor(surface: HTMLElement, handlers: KeyHandlers) {
     this.#handlers = handlers;
     window.addEventListener('keydown', (event) => {
       if (!this.#enabled || isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -51,12 +56,13 @@ export class KeyboardMouse {
       event.preventDefault(); // keeps the page from scrolling
       if (event.code === 'Space' && !event.repeat) this.#jumpPressed = true;
       this.#held.add(event.code);
+      this.#handlers.keyUsed();
     });
     window.addEventListener('keyup', (event) => this.#held.delete(event.code));
     window.addEventListener('blur', () => this.release());
 
     surface.addEventListener('pointerdown', (event) => {
-      if (this.#dragPointer !== null || event.button !== 0) return;
+      if (event.pointerType === 'touch' || this.#dragPointer !== null || event.button !== 0) return;
       this.#dragPointer = event.pointerId;
       this.#dragX = event.clientX;
       this.#dragY = event.clientY;
