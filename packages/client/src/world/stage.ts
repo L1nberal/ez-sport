@@ -132,13 +132,14 @@ export class Shapes {
     if (!parts) throw new Error(`No ${finish} shapes`);
     const merged = mergeGeometries(parts);
     for (const part of parts) part.dispose();
+    this.#parts.delete(finish);
     return merged;
   }
 
   build(name: string, shadows = true): Group {
     const group = new Group();
     group.name = name;
-    for (const finish of this.#parts.keys()) {
+    for (const finish of [...this.#parts.keys()]) {
       const mesh = new Mesh(this.geometry(finish), finishMaterial(finish));
       mesh.castShadow = shadows && finish !== 'glow';
       mesh.receiveShadow = finish !== 'glow';

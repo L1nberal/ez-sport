@@ -18,6 +18,8 @@ import {
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import type { Quality } from '../engine/quality.ts';
+import { DRAGON_LIGHT, showTime } from './dragonGlow.ts';
+import { fireLevel } from './fire.ts';
 import { moodLight } from './mood.ts';
 import { PALETTE } from './palette.ts';
 import { ambientLight, type Animate, lampLevel, MIRROR_LAYER, scatter } from './stage.ts';
@@ -77,13 +79,15 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D waves, tDiffuse;
-  uniform float time, level, stars;
+  uniform float time, showTime, fire, level, stars;
   uniform vec3 deep, shallow, ambient, haze, middle, top, sunColor, sunDirection;
   uniform vec4 towers[TOWERS]; // x, half the width, height, z
   varying vec3 vWorld;
   #ifdef MIRROR
     varying vec4 vMirror;
   #endif
+
+  ${DRAGON_LIGHT}
 
   vec2 slope(vec2 at) { return texture2D(waves, at).rg * 2.0 - 1.004; }
 
@@ -126,6 +130,20 @@ const fragmentShader = /* glsl */ `
       vec3 bank = vWorld + ray * ((-118.0 - vWorld.z) / min(ray.z, -0.01));
       float lamp = smoothstep(0.86, 1.0, cos((bank.x + 1.0) * 0.5236)) * smoothstep(9.0, 3.0, bank.y);
       seen += vec3(1.0, 0.6, 0.25) * lamp * level * 0.9;
+      // The Sun Wheel, then the dragon and its deck in front of everything.
+      vec3 wheel = vWorld + ray * ((WHEEL.z - vWorld.z) / min(ray.z, -0.01));
+      float rim = abs(distance(wheel.xy, WHEEL.xy) - WHEEL_RADIUS);
+      seen = mix(seen, mix(ambient, vec3(1.6, 0.5, 0.5), level), smoothstep(1.6, 0.4, rim) * 0.8);
+      if (vWorld.z > BRIDGE_Z) {
+        vec3 hit = vWorld + ray * ((BRIDGE_Z - vWorld.z) / min(ray.z, -0.01));
+        float along = clamp((hit.x + 66.0) / 116.16, 0.0, 1.0);
+        float body = 4.8 + (5.6 + 2.6 * sin(along * 3.1416)) * (0.5 - 0.5 * cos(along * 31.416));
+        float inside = smoothstep(2.2, 1.0, abs(hit.y - body)) * smoothstep(74.0, 70.0, abs(hit.x));
+        vec3 gold = vec3(1.0, 0.62, 0.16) * ambient + dragonLight(hit.x, showTime) * level * 1.1;
+        seen = mix(seen, gold, inside * 0.9);
+        float deck = smoothstep(1.0, 0.5, abs(hit.y - 6.2)) * smoothstep(100.0, 85.0, abs(hit.x));
+        seen = mix(seen, vec3(0.8, 0.74, 0.66) * ambient + vec3(1.0, 0.56, 0.2) * level, deck * 0.9);
+      }
     #endif
 
     vec3 water = mix(deep, shallow, 0.35 + n.x * 1.6 + n.y * 1.6) * ambient;
@@ -133,6 +151,10 @@ const fragmentShader = /* glsl */ `
 
     float sun = max(dot(ray, sunDirection), 0.0);
     color += sunColor * (pow(sun, 420.0) * 5.0 + pow(sun, 40.0) * 0.16) * mix(1.0, 0.45, stars);
+
+    // Fire lights the water below the mouth.
+    float blaze = length((p - FIRE) * vec2(0.8, 1.0)) / 15.0;
+    color += vec3(1.5, 0.5, 0.09) * fire * mix(0.3, 1.0, level) * exp(-blaze * blaze * 2.5) * (0.35 + 0.5 * shine + n.x * 6.0);
 
     // Soft foam where the water touches the walls.
     float wall = min(BANK_SOUTH - p.y, p.y - BANK_NORTH);
@@ -147,7 +169,7 @@ const fragmentShader = /* glsl */ `
 
 /** Sông Hàn: moving water that shows the sky, the city and its lights. */
 export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; watch(camera: PerspectiveCamera): void } {
-  const { river } = BACKDROP;
+  const { river, bridge, wheel } = BACKDROP;
   const time = { value: 0 };
   const geometry = new PlaneGeometry(river.width, river.depth);
   const mirror = quality.mirror > 0 ? new Reflector(geometry, { textureWidth: quality.mirror, textureHeight: quality.mirror / 2, multisample: 4 }) : null;
@@ -157,6 +179,10 @@ export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; wa
     defines: {
       ...(mirror ? { MIRROR: '' } : {}),
       TOWERS: towers.length,
+      WHEEL: `vec3(${wheel.x.toFixed(1)}, ${wheel.y.toFixed(1)}, ${wheel.z.toFixed(1)})`,
+      WHEEL_RADIUS: wheel.radius.toFixed(1),
+      BRIDGE_Z: bridge.z.toFixed(1),
+      FIRE: `vec2(80.0, ${(bridge.z + 5).toFixed(1)})`,
       BANK_SOUTH: (river.z + river.depth / 2).toFixed(3),
       BANK_NORTH: (river.z - river.depth / 2).toFixed(3),
     },
@@ -166,6 +192,8 @@ export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; wa
       waves: { value: waveTexture() },
       time,
       level: lampLevel,
+      showTime,
+      fire: fireLevel,
       ambient: ambientLight,
       ...moodLight,
       deep: { value: new Color(0x0b5f86) },

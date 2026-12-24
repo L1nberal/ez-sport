@@ -1,6 +1,7 @@
 /** Every word the player can read or hear from a screen reader. */
 export const vi = {
   signs: {
+    bridge: { title: 'CẦU RỒNG' },
     badminton: { title: 'NHÀ THI ĐẤU CẦU LÔNG', subtitle: 'Khuôn viên Đà Nẵng' },
     pickleball: { title: 'SÂN PICKLEBALL', subtitle: 'Khuôn viên Đà Nẵng' },
     tabletennis: { title: 'CLB BÓNG BÀN', subtitle: 'Khuôn viên Đà Nẵng' },

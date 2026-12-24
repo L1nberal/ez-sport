@@ -66,6 +66,8 @@ export interface GameDebug {
   place(x: number, z: number, yaw: number): void;
   readonly mood: MoodId;
   setMood(id: MoodId): void;
+  /** Seconds since the start, for the fire and the light shows. */
+  setTime(seconds: number): void;
 }
 declare global {
   interface Window {
@@ -272,6 +274,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
         return mood;
       },
       setMood,
+      setTime(seconds) {
+        time = seconds;
+      },
       place(x, z, yaw) {
         current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + Math.PI, 1) };
         previous = current;

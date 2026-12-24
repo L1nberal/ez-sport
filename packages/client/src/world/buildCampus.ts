@@ -3,6 +3,7 @@ import { Group, type PerspectiveCamera } from 'three';
 import type { Quality } from '../engine/quality.ts';
 import { buildArenas } from './arenas.ts';
 import { type Chibi, type ChibiLook, type ChibiMotion, createChibi } from './chibi.ts';
+import { buildDragonBridge } from './dragonBridge.ts';
 import { buildFence } from './fence.ts';
 import { buildFountain } from './fountain.ts';
 import { buildGround } from './ground.ts';
@@ -14,6 +15,7 @@ import { buildSkyline } from './skyline.ts';
 import { buildStalls } from './stalls.ts';
 import type { Animate } from './stage.ts';
 import { buildStreets } from './streets.ts';
+import { buildSunWheel } from './sunWheel.ts';
 import { buildZoneRings } from './zoneRings.ts';
 
 const LOBBY_LOOKS: Record<(typeof CAMPUS.npcs)[number]['id'], ChibiLook> = {
@@ -40,7 +42,7 @@ export function buildCampus(quality: Quality): Campus {
   const group = new Group();
   group.name = 'campus';
   const moving: Animate[] = [];
-  for (const built of [buildFountain(), buildArenas(), buildPlants(quality), buildZoneRings()]) {
+  for (const built of [buildFountain(), buildArenas(), buildPlants(quality), buildZoneRings(), buildDragonBridge(quality), buildSunWheel(quality)]) {
     group.add(built.group);
     moving.push(built.animate);
   }
