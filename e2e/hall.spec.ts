@@ -53,7 +53,13 @@ test('30 seconds of doubles between bots run evenly and use no more memory', asy
   console.log(`[${info.project.name}] ${text}`);
   expect(frames.length).toBeGreaterThan(300);
   expect(at(1)).toBeLessThan(100); // 50 ms is the target on an idle machine
+  // Twelve more points: something left behind at each would show.
+  for (let i = 0; i < 12; i++) {
+    await page.evaluate(() => window.__game!.nextPoint());
+    await page.waitForTimeout(250);
+  }
   const after = await page.evaluate(() => window.__game!.memory);
   expect(after.geometries).toBeLessThanOrEqual(before.geometries + 2);
-  expect(after.textures).toBeLessThanOrEqual(before.textures + 2);
+  // Each of the four faces has an open and a closed picture, loaded when first seen.
+  expect(after.textures).toBeLessThanOrEqual(before.textures + 8);
 });
