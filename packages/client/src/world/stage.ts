@@ -6,6 +6,7 @@ import {
   CylinderGeometry,
   Euler,
   Group,
+  type IUniform,
   type Material,
   Matrix4,
   Mesh,
@@ -19,7 +20,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** How a surface reacts to light. Shapes of the same finish are drawn together. */
-export type Finish = 'matte' | 'metal' | 'glass' | 'glow';
+export type Finish = 'matte' | 'metal' | 'glass' | 'glow' | 'lamp';
 
 export interface Placement {
   readonly x?: number;
@@ -35,12 +36,23 @@ const FINISHES: Record<Finish, () => Material> = {
   matte: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
   metal: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.75, envMapIntensity: 1.6 }),
   glass: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.35, envMapIntensity: 1.8 }),
-  glow: () => {
-    const material = new MeshBasicMaterial({ vertexColors: true });
-    material.color.setScalar(1.45); // bright enough to bloom
-    return material;
-  },
+  /** Always bright, and brighter after dark. */
+  glow: () => new MeshBasicMaterial({ vertexColors: true }),
+  /** Glass by day, lit from inside after dark. */
+  lamp: () => new MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.3, envMapIntensity: 1.8, emissive: 0xff8f2e }),
 };
+
+/** 0 by day, 1 at night. */
+export const lampLevel: IUniform<number> = { value: 0 };
+export function setLampLevel(level: number): void {
+  lampLevel.value = level;
+  // Bright enough to bloom, and warmer after dark.
+  (finishMaterial('glow') as MeshBasicMaterial).color.setRGB(1.45 + level * 1.1, 1.45 + level * 0.15, 1.45 - level * 0.7);
+  (finishMaterial('lamp') as MeshStandardMaterial).emissiveIntensity = level * 2.3;
+}
+/** The colour of daylight, for surfaces that draw themselves without lights. */
+export const ambientLight: IUniform<Color> = { value: new Color(0xffffff) };
+
 const materials = new Map<Finish, Material>();
 export function finishMaterial(finish: Finish): Material {
   let material = materials.get(finish);

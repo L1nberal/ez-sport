@@ -1,4 +1,4 @@
-import type { Zone } from '@racket/shared';
+import type { MoodId, Zone } from '@racket/shared';
 import { PALETTE } from '../world/palette.ts';
 import { css } from './dom.ts';
 
@@ -115,6 +115,60 @@ export function createGlyph(name: keyof typeof GLYPHS, size: number): HTMLCanvas
   ctx.lineWidth = 3.4;
   ctx.lineCap = ctx.lineJoin = 'round';
   GLYPHS[name](ctx);
+  return canvas;
+}
+
+const MOOD_DRAWINGS: Record<MoodId, (ctx: CanvasRenderingContext2D) => void> = {
+  day(ctx) {
+    ctx.fillStyle = ctx.strokeStyle = '#ffd84d';
+    circle(ctx, 12, 12, 4.8);
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+      ctx.moveTo(12 + x * 7.6, 12 + y * 7.6);
+      ctx.lineTo(12 + x * 9.8, 12 + y * 9.8);
+    }
+    ctx.stroke();
+  },
+  sunset(ctx) {
+    ctx.fillStyle = ctx.strokeStyle = '#ffa45c';
+    ctx.beginPath();
+    ctx.arc(12, 14, 5, Math.PI, 0);
+    ctx.fill();
+    ctx.beginPath();
+    for (let i = 1; i < 6; i++) {
+      const [x, y] = [Math.cos((i * Math.PI) / 6), -Math.sin((i * Math.PI) / 6)];
+      ctx.moveTo(12 + x * 7.8, 14 + y * 7.8);
+      ctx.lineTo(12 + x * 10, 14 + y * 10);
+    }
+    ctx.moveTo(3, 17);
+    ctx.lineTo(21, 17);
+    ctx.moveTo(7, 20.6);
+    ctx.lineTo(17, 20.6);
+    ctx.stroke();
+  },
+  night(ctx) {
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.arc(11, 12.5, 7.6, Math.PI * 1.62, Math.PI * 0.88);
+    ctx.quadraticCurveTo(13.5, 14.5, 13.8, 5.4);
+    ctx.fill();
+    circle(ctx, 18.6, 7, 1.3);
+    circle(ctx, 20, 13, 0.9);
+  },
+};
+
+export function createMoodIcon(id: MoodId, size: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * 3;
+  canvas.style.width = canvas.style.height = `${size}px`;
+  canvas.className = 'mood-icon';
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(size / 8, size / 8);
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  MOOD_DRAWINGS[id](ctx);
   return canvas;
 }
 

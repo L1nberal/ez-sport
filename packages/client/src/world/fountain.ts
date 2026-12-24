@@ -14,7 +14,7 @@ import {
   Vector2,
 } from 'three';
 import { PALETTE } from './palette.ts';
-import { type Animate, ball, scatter, Shapes } from './stage.ts';
+import { ambientLight, type Animate, ball, scatter, Shapes } from './stage.ts';
 
 const lathe = (points: readonly (readonly [number, number])[], sides = 48) =>
   new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
@@ -26,6 +26,7 @@ function waterMaterial(): ShaderMaterial {
       shallow: { value: new Color(PALETTE.water) },
       deep: { value: new Color(PALETTE.waterDeep) },
       sky: { value: new Color(PALETTE.haze) },
+      ambient: ambientLight,
     },
     vertexShader: /* glsl */ `
       varying vec2 vPlace;
@@ -38,7 +39,7 @@ function waterMaterial(): ShaderMaterial {
       }`,
     fragmentShader: /* glsl */ `
       uniform float time;
-      uniform vec3 shallow, deep, sky;
+      uniform vec3 shallow, deep, sky, ambient;
       varying vec2 vPlace;
       varying vec3 vView;
       void main() {
@@ -51,7 +52,7 @@ function waterMaterial(): ShaderMaterial {
         color = mix(color, sky, smoothstep(0.35, 1.0, wave) * 0.45);
         color += smoothstep(0.86, 1.0, wave) * 0.5;
         color = mix(color, sky, smoothstep(3.75, 4.02, d + wave * 0.04) * 0.6);
-        gl_FragColor = vec4(color, 1.0);
+        gl_FragColor = vec4(color * ambient, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

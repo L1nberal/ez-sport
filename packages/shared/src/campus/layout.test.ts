@@ -15,7 +15,7 @@ test('everything from the prototype campus is present', () => {
 test('every solid object has exactly one collider, except gates with two columns', () => {
   const ids = CAMPUS.colliders.map((c) => c.id);
   expect(new Set(ids).size).toBe(ids.length);
-  expect(ids).toHaveLength(1 + 6 + 2 * 2 + 3 + 2 + 16 + 3);
+  expect(ids).toHaveLength(1 + 6 + 2 * 2 + 3 + 2 + 16 + 12 + 3);
 });
 
 test('spawn and every zone centre are free to stand on', () => {

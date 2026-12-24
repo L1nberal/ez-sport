@@ -34,6 +34,10 @@ test('pitch stays within limits however far it is dragged', () => {
   camera.drag(0, 1e5);
   for (let i = 0; i < 200; i++) camera.update({ x: 0, y: 0, z: 0 }, 1 / 60);
   expect(camera.position.y).toBeCloseTo(3 + 1.15 * 8, 2);
+  camera.drag(0, -1e5);
+  for (let i = 0; i < 200; i++) camera.update({ x: 0, y: 0, z: 0 }, 1 / 60);
+  expect(camera.position.y).toBeCloseTo(1, 2); // above the ground, looking up
+  expect(camera.lookAt.y).toBeGreaterThan(camera.position.y + 2);
 });
 
 test('the view glides on a little after a drag, then stops', () => {

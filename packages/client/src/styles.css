@@ -51,6 +51,7 @@ body {
 /* The interface: only its own controls catch the pointer. */
 #ui {
   --edge: 16px;
+  --map-width: 202px;
   --top: max(var(--edge), env(safe-area-inset-top));
   --right: max(var(--edge), env(safe-area-inset-right));
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
@@ -125,6 +126,7 @@ kbd {
 }
 
 .action:active,
+.round-button:active,
 .minimap:active {
   transform: scale(0.96);
 }
@@ -206,6 +208,33 @@ kbd {
 .minimap canvas {
   display: block;
   width: 196px;
+}
+
+/* Beside the map: the time of day. */
+.round-button {
+  position: absolute;
+  top: var(--top);
+  right: calc(var(--right) + var(--map-width) + 12px);
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.mood-icon {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: rotate(-120deg) scale(0.5);
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--slow) var(--ease-out);
+}
+
+.mood-icon.is-open {
+  opacity: 1;
+  transform: none;
 }
 
 /* Labels over the arenas and stalls. */
@@ -690,10 +719,16 @@ kbd {
 @media (max-height: 500px) {
   #ui {
     --edge: 10px;
+    --map-width: 120px;
   }
 
   .minimap canvas {
     width: 116px;
+  }
+
+  .round-button {
+    width: 46px;
+    height: 46px;
   }
 
   .minimap {
@@ -751,6 +786,10 @@ kbd {
 
 /* Narrow screens, such as a phone held upright. */
 @media (max-width: 480px) {
+  #ui {
+    --map-width: 130px;
+  }
+
   .minimap canvas {
     width: 124px;
   }
@@ -766,6 +805,8 @@ kbd {
   .prompt,
   .action,
   .minimap,
+  .round-button,
+  .mood-icon,
   .label > *,
   .panel-card {
     transition-property: opacity, visibility;
@@ -785,6 +826,7 @@ kbd {
   }
 
   .action:active,
+  .round-button:active,
   .minimap:active,
   .label:active > * {
     transform: none;

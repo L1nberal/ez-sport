@@ -6,6 +6,7 @@ import { type Chibi, type ChibiLook, type ChibiMotion, createChibi } from './chi
 import { buildFence } from './fence.ts';
 import { buildFountain } from './fountain.ts';
 import { buildGround } from './ground.ts';
+import { buildLamps } from './lamps.ts';
 import { PALETTE } from './palette.ts';
 import { buildPlants } from './plants.ts';
 import { buildStalls } from './stalls.ts';
@@ -38,7 +39,7 @@ export function buildCampus(quality: Quality): Campus {
     group.add(built.group);
     moving.push(built.animate);
   }
-  group.add(buildGround(), buildFence(), buildStalls());
+  group.add(buildGround(), buildFence(), buildStalls(), buildLamps(quality));
 
   const people: { chibi: Chibi; x: number; z: number; facing: number }[] = [];
   const place = (look: ChibiLook, x: number, z: number, facing: number) => {

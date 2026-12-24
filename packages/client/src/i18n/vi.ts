@@ -21,6 +21,14 @@ export const vi = {
   prompt: { action: 'Tìm hiểu', key: 'F' },
   panel: { close: 'Đóng' },
   touch: { jump: 'Nhảy' },
+  mood: {
+    button: {
+      day: 'Đổi thời gian trong ngày: đang là Ngày nắng',
+      sunset: 'Đổi thời gian trong ngày: đang là Hoàng hôn',
+      night: 'Đổi thời gian trong ngày: đang là Đêm sông Hàn',
+    },
+    names: { day: 'Ngày nắng', sunset: 'Hoàng hôn', night: 'Đêm sông Hàn' },
+  },
   rotate: 'Xoay ngang điện thoại để chơi',
   recovery: {
     working: 'Đang khôi phục hình ảnh…',

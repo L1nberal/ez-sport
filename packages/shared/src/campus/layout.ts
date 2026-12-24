@@ -68,6 +68,19 @@ const trees = (
   ] as const
 ).map(([x, z]) => ({ x, z }));
 
+/** Garden lamps: a ring around the plaza, clear of the paths, and pairs along the way in. */
+const lamps = [
+  ...[16, 65, 115, 164, 196, 245, 295, 344].map((degrees) => {
+    const angle = (degrees * Math.PI) / 180;
+    return { x: Math.sin(angle) * 18.2, z: Math.cos(angle) * 18.2 };
+  }),
+  { x: -4.6, z: 25 },
+  { x: 4.6, z: 25 },
+  { x: -4.6, z: 32 },
+  { x: 4.6, z: 32 },
+] as const;
+const LAMP_RADIUS = 0.25;
+
 const NPC_RADIUS = 0.5;
 const npcs = [
   { id: 'minh-hoang', name: 'Minh Hoàng', x: -5.5, z: -8 },
@@ -121,6 +134,7 @@ const colliders: readonly Collider[] = [
     }),
   ),
   ...trees.map((t, i) => circle(`tree-${i + 1}`, t.x, t.z, TREE_RADIUS)),
+  ...lamps.map((l, i) => circle(`lamp-${i + 1}`, l.x, l.z, LAMP_RADIUS)),
   ...npcs.map((n) => circle(n.id, n.x, n.z, NPC_RADIUS)),
 ];
 
@@ -136,6 +150,7 @@ export const CAMPUS = {
   arenas,
   stalls,
   trees,
+  lamps,
   npcs,
   zones,
   colliders,

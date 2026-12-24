@@ -3,6 +3,7 @@ import {
   CAMPUS,
   createPlayer,
   FixedLoop,
+  type MoodId,
   type MoveInput,
   NavGrid,
   type PlayerState,
@@ -26,6 +27,7 @@ import { createHud } from './ui/hud.ts';
 import { createInfoPanel } from './ui/infoPanel.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createMinimap } from './ui/minimap.ts';
+import { createMoodButton } from './ui/moodButton.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
 import { createToast } from './ui/toast.ts';
@@ -62,6 +64,8 @@ export interface GameDebug {
   readonly frames: readonly number[];
   clearFrames(): void;
   place(x: number, z: number, yaw: number): void;
+  readonly mood: MoodId;
+  setMood(id: MoodId): void;
 }
 declare global {
   interface Window {
@@ -97,7 +101,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
   let view: View;
   const viewport = createViewport(() => view?.resize(viewport.width, viewport.height));
-  const daylight = addDaylight(scene, quality);
+  const daylight = addDaylight(scene, quality, 'day');
   const campus = buildCampus(quality);
   const avatar = createChibi(PLAYER_LOOK);
   const marker = createRunMarker();
@@ -140,7 +144,17 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   };
   const hud = createHud(ui, PLAYER_LOOK);
   const minimap = createMinimap(ui, onRunTo);
-  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element], onRunTo);
+  const setMood = (id: MoodId) => {
+    mood = id;
+    moodButton.mood = id;
+    daylight.setMood(id);
+  };
+  let mood: MoodId = 'day';
+  const moodButton = createMoodButton(ui, (id) => {
+    setMood(id);
+    toast.show(vi.mood.names[id]);
+  });
+  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element], onRunTo);
   const toast = createToast(ui);
   const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
@@ -217,6 +231,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
     marker.update(autoRun.path.at(-1), time);
+    view.setLight(daylight.exposure, daylight.bloom);
     view.render();
     minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path }, time);
     labels.update(lens, zone, dt);
@@ -252,6 +267,10 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       clearFrames() {
         frames = [];
       },
+      get mood() {
+        return mood;
+      },
+      setMood,
       place(x, z, yaw) {
         current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + Math.PI, 1) };
         previous = current;
@@ -283,6 +302,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       const next = createView(canvas, scene, lens, quality);
       next.resize(viewport.width, viewport.height);
       daylight.reflect(next.renderer);
+      next.setLight(daylight.exposure, daylight.bloom);
       await next.warmUp();
       if (next.renderer.getContext().isContextLost()) throw new Error('Lost while preparing');
       view = next;

@@ -14,7 +14,8 @@ export interface Blocker {
 
 const DISTANCE = 13.5;
 const CLOSEST = 1.4;
-const MIN_PITCH = 0.12;
+/** Below zero the camera sinks to the ground and looks up at the sky and the towers. */
+const MIN_PITCH = -0.25;
 const MAX_PITCH = 1.15;
 const LOOK_HEIGHT = 1.8;
 /** Space kept between the camera and a wall. */
@@ -190,7 +191,7 @@ export class FollowCamera {
     this.position.z = this.#z.value + Math.cos(this.#yaw.value) * back;
     const ahead = 7 * closeness * closeness;
     this.lookAt.x = this.#x.value - Math.sin(this.#yaw.value) * ahead;
-    this.lookAt.y = this.#y.value + LOOK_HEIGHT;
+    this.lookAt.y = this.#y.value + LOOK_HEIGHT + Math.max(0, -this.#pitch.value) * 6;
     this.lookAt.z = this.#z.value - Math.cos(this.#yaw.value) * ahead;
   }
 }

@@ -52,7 +52,7 @@ function buildBadminton(): { group: Group; animate: Animate } {
 
   // Glass front between columns.
   for (const x of [-7.6, -4.9, 4.9, 7.6]) {
-    s.add(box(2.1, 3.5, 0.2, 0.3), PALETTE.glass, { x, y: 2.85, z: front + 0.02 }, 'glass');
+    s.add(box(2.1, 3.5, 0.2, 0.3), PALETTE.glass, { x, y: 2.85, z: front + 0.02 }, 'lamp');
     s.add(box(2.36, 0.2, 0.42, 0.07), PALETTE.badminton, { x, y: 4.72, z: front + 0.08 });
     s.add(box(2.36, 0.2, 0.42, 0.07), PALETTE.stone, { x, y: 1.0, z: front + 0.08 });
     s.add(box(0.1, 3.4, 0.24, 0.03), PALETTE.white, { x, y: 2.85, z: front + 0.05 });
@@ -63,7 +63,7 @@ function buildBadminton(): { group: Group; animate: Animate } {
   // Side windows.
   for (const side of [-1, 1]) {
     for (const z of [-3.6, 0, 3.6]) {
-      s.add(box(0.2, 2.2, 2.3, 0.25), PALETTE.glass, { x: side * (a.width / 2 + 0.02), y: 3.6, z }, 'glass');
+      s.add(box(0.2, 2.2, 2.3, 0.25), PALETTE.glass, { x: side * (a.width / 2 + 0.02), y: 3.6, z }, 'lamp');
       s.add(box(0.4, 0.18, 2.6, 0.06), PALETTE.badminton, { x: side * (a.width / 2 + 0.06), y: 4.8, z });
     }
   }
@@ -166,6 +166,10 @@ function buildPickleball(): { group: Group; animate: Animate } {
     }, 'matte', 0);
   }
   for (const side of [-1, 1]) s.add(box(0.3, 0.34, 19.2, 0.1), PALETTE.pickleballDark, { x: side * (w / 2 - 0.35), y: top - 0.1 });
+  // Lamps under the canopy.
+  for (const x of [-4, 4]) {
+    for (const z of [-6, 0, 6]) s.add(box(0.5, 0.14, 2.4, 0.07), PALETTE.white, { x, y: top + Math.cos((z / 20.2) * Math.PI) * 1.7 - 0.24, z }, 'lamp');
+  }
   s.add(box(0.36, 2.4, 10.4, 0.3), PALETTE.pickleballDark, { x: w / 2 + 0.1, y: top - 0.2 });
   group.add(s.build('pickleball-court'));
 

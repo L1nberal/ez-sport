@@ -22,6 +22,8 @@ export interface View {
   resize(width: number, height: number): void;
   render(): void;
   dispose(): void;
+  /** How bright the picture is, and how far bright spots spread. */
+  setLight(exposure: number, bloom: number): void;
   /** Prepares shaders, textures and shadows, so nothing stutters later. */
   warmUp(): Promise<void>;
 }
@@ -31,16 +33,17 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
   const renderer = new WebGLRenderer({ canvas, antialias: !quality.bloom, powerPreference: 'high-performance' });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.info.autoReset = false; // one count for the whole frame, all passes included
 
   let composer: EffectComposer | null = null;
+  let glow: UnrealBloomPass | null = null;
   if (quality.bloom) {
     composer = new EffectComposer(renderer, new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(new Vector2(1, 1), 0.12, 0.5, 1.25)); // works at half resolution
+    glow = new UnrealBloomPass(new Vector2(1, 1), 0, 0.5, 1.25); // works at half resolution
+    composer.addPass(glow);
     composer.addPass(new OutputPass());
   }
 
@@ -72,6 +75,10 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
       wanted = { width, height };
     },
     render,
+    setLight(exposure, bloom) {
+      renderer.toneMappingExposure = exposure;
+      if (glow) glow.strength = bloom;
+    },
     dispose() {
       composer?.dispose();
       renderer.dispose();
