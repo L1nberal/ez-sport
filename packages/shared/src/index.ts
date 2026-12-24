@@ -1,1 +1,7 @@
 export { PROTOCOL_VERSION } from './protocol/version.ts';
+export { CAMPUS, type SportId, type StallId, type Zone } from './campus/layout.ts';
+export { FixedLoop, TICK } from './sim/fixedLoop.ts';
+export { AutoRun, type AutoRunOutput, type AutoRunStatus } from './sim/movement/autoRun.ts';
+export { clearance, resolveCollisions, type Bounds, type Collider, type World } from './sim/movement/collision.ts';
+export { createPlayer, stepPlayer, type MoveInput, type PlayerState } from './sim/movement/movement.ts';
+export { NavGrid, type Point } from './sim/movement/pathfinding.ts';
