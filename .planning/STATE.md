@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Walkable Campus
 status: executing
-stopped_at: 02-07 is built and waits for the phone check, postponed by the owner, like 01-05
+stopped_at: Phase 3 planned (8 plans); next is 03-01. 01-05 and 02-07 wait for the postponed phone check
 last_updated: "2026-12-24T09:26:23.264Z"
 last_activity: 2026-12-24
-last_activity_desc: Built plan 02-07, waiting for the phone check
+last_activity_desc: Planned Phase 3
 state_head: 037b3edbf69639abf8a47512437775bd33305d4f
 progress:
   total_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 1 (Walkable Campus) — READY TO EXECUTE
 Plan: 4 of 5 in current phase
 Status: 01-05 and 02-07 wait for the real-phone check
-Last activity: 2026-12-24 — Built plan 02-07, waiting for the phone check
+Last activity: 2026-12-24 — Planned Phase 3
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -66,6 +66,8 @@ Recent decisions affecting current work:
 - [Phase 2]: Own skinned chibi and landmarks made in code; Kenney CC0 models for vehicles and props, each download approved by the owner
 - [Phase 2]: Mirror water on the high preset only; no fireworks (v2) unless the owner asks
 - [Phase 2]: Owner chose to start 02-02 without a phone measurement (2026-12-24)
+- [Phase 3]: Planned before the phone checks of Phases 1 and 2, which the owner postponed (2026-12-24)
+- [Phase 3]: Matches are played in a hall of their own with a view of the river; games to 15 with cap 21; no sound unless the owner asks
 
 ### Pending Todos
 
@@ -91,5 +93,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24
-Stopped at: 02-07 is built and waits for the phone check, postponed by the owner, like 01-05
+Stopped at: Phase 3 planned (8 plans); next is 03-01. 01-05 and 02-07 wait for the postponed phone check
 Resume file: None

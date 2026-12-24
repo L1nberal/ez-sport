@@ -94,7 +94,18 @@ Notes:
   3. A newcomer can beat Dễ, Khó is a real challenge, and in doubles labelled bots play as partner and opponents without fighting over the shuttle
   4. A first-time player gets a short guide they can skip, and can hit freely on a practice court; full matches are playable with keyboard and mouse, and on a phone with touch controls
   5. Finishing a match earns coins, which buy timed speed or jump snacks that work in the campus and have no effect in a match
-**Plans**: TBD
+**Plans**: 0/8 plans executed
+
+Plans:
+- [ ] 03-01-PLAN.md — Court, shuttle flight, shots and scoring rules
+- [ ] 03-02-PLAN.md — The match itself: serving, hitting, faults
+- [ ] 03-03-PLAN.md — The hall, the racket and a practice court (computer and phone)
+- [ ] 03-04-PLAN.md — Bots in three levels
+- [ ] 03-05-PLAN.md — A complete singles match: lobby, score, pause, results, guide, coins
+- [ ] 03-06-PLAN.md — Doubles with bot partner and opponents
+- [ ] 03-07-PLAN.md — Snacks for coins
+- [ ] 03-08-PLAN.md — Effects, polish and the owner plays
+
 **UI hint**: yes
 
 Notes:
