@@ -52,7 +52,7 @@ const HEAD_RADIUS = 0.62;
 const FULL_SPEED = 9.2;
 const SQUASH_TIME = 0.15;
 
-function drawFace(eyes: string): CanvasTexture {
+export function drawFace(eyes: string): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 384;

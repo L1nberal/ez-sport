@@ -3,11 +3,12 @@ import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColor
 const FONT = '"Be Vietnam Pro"';
 let fontReady: Promise<unknown> | null = null;
 
-/** Sign text is drawn once, so the font must be there first. */
-export function loadSignFont(): Promise<unknown> {
+/** Sign text is drawn once and labels are measured, so the fonts must be there first. */
+export function loadFonts(): Promise<unknown> {
   fontReady ??= Promise.all([
     document.fonts.load(`800 64px ${FONT}`, 'ĐẤU CẦU LÔNG'),
     document.fonts.load(`700 64px ${FONT}`, 'Đà Nẵng'),
+    document.fonts.load(`500 64px ${FONT}`, 'Đà Nẵng'),
   ]);
   return fontReady;
 }

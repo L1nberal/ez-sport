@@ -1,3 +1,4 @@
+import '@fontsource/be-vietnam-pro/500.css';
 import '@fontsource/be-vietnam-pro/700.css';
 import '@fontsource/be-vietnam-pro/800.css';
 import { PROTOCOL_VERSION } from '@racket/shared';

@@ -1,0 +1,113 @@
+import type { Zone } from '@racket/shared';
+import { PALETTE } from '../world/palette.ts';
+import { css } from './dom.ts';
+
+type ZoneId = Zone['id'];
+
+const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+};
+
+/** White drawings on a 24 x 24 grid. `hole` is the colour behind them. */
+const DRAWINGS: Record<ZoneId, (ctx: CanvasRenderingContext2D, hole: string) => void> = {
+  badminton(ctx, hole) {
+    ctx.translate(12, 12);
+    ctx.rotate(0.6);
+    ctx.beginPath();
+    ctx.moveTo(-2.6, 3.6);
+    ctx.lineTo(-6.4, -7);
+    ctx.quadraticCurveTo(-4.4, -9, -2.6, -7.6);
+    ctx.quadraticCurveTo(0, -10, 2.6, -7.6);
+    ctx.quadraticCurveTo(4.4, -9, 6.4, -7);
+    ctx.lineTo(2.6, 3.6);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 5, 3.6, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = hole;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (const [x1, x2] of [[-0.9, -2.6], [0.9, 2.6]] as const) {
+      ctx.moveTo(x1, 3.4);
+      ctx.lineTo(x2, -6.6);
+    }
+    ctx.moveTo(-5, -2.6);
+    ctx.lineTo(5, -2.6);
+    ctx.stroke();
+  },
+  pickleball(ctx, hole) {
+    circle(ctx, 12, 12, 8.6);
+    ctx.fillStyle = hole;
+    circle(ctx, 12, 12, 1.5);
+    for (let i = 0; i < 6; i++) circle(ctx, 12 + Math.cos(i * 1.0472) * 5, 12 + Math.sin(i * 1.0472) * 5, 1.4);
+  },
+  tabletennis(ctx) {
+    ctx.save();
+    ctx.translate(10.6, 10.6);
+    ctx.rotate(-Math.PI / 4);
+    circle(ctx, 0, 0, 6.8);
+    ctx.beginPath();
+    ctx.roundRect(-1.7, 5, 3.4, 8, 1.4);
+    ctx.fill();
+    ctx.restore();
+    circle(ctx, 19, 5.4, 2.3);
+  },
+  fishball(ctx) {
+    ctx.translate(12, 12);
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.roundRect(-0.7, -11, 1.4, 22, 0.7);
+    ctx.fill();
+    for (const y of [-6, 0, 6]) circle(ctx, 0, y - 1, 3.5);
+  },
+  drinks(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(6.6, 9.6);
+    ctx.lineTo(17.4, 9.6);
+    ctx.lineTo(15.9, 20.4);
+    ctx.quadraticCurveTo(12, 21.8, 8.1, 20.4);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(5.4, 6.4, 13.2, 2.4, 1.2);
+    ctx.fill();
+    ctx.lineWidth = 1.7;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(12.4, 6.4);
+    ctx.lineTo(13.4, 2.4);
+    ctx.lineTo(16.4, 2.4);
+    ctx.stroke();
+  },
+};
+
+export const zoneColor = (id: ZoneId) => css(PALETTE[id]);
+
+/** Draws a round badge centred on (x, y). */
+export function drawZoneIcon(ctx: CanvasRenderingContext2D, id: ZoneId, x: number, y: number, size: number): void {
+  const color = zoneColor(id);
+  ctx.save();
+  ctx.translate(x - size / 2, y - size / 2);
+  ctx.scale(size / 24, size / 24);
+  ctx.fillStyle = color;
+  circle(ctx, 12, 12, 12);
+  ctx.translate(12, 12);
+  ctx.scale(0.74, 0.74);
+  ctx.translate(-12, -12);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+  DRAWINGS[id](ctx, color);
+  ctx.restore();
+}
+
+export function createZoneIcon(id: ZoneId, size: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * 2;
+  canvas.style.width = canvas.style.height = `${size}px`;
+  canvas.className = 'icon';
+  canvas.setAttribute('aria-hidden', 'true');
+  drawZoneIcon(canvas.getContext('2d')!, id, size, size, size * 2);
+  return canvas;
+}

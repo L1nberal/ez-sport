@@ -1,4 +1,4 @@
-/** Every word the player can read. */
+/** Every word the player can read or hear from a screen reader. */
 export const vi = {
   signs: {
     badminton: { title: 'NHÀ THI ĐẤU CẦU LÔNG', subtitle: 'Khuôn viên Đà Nẵng' },
@@ -8,5 +8,48 @@ export const vi = {
     gateNorth: { title: 'CỔNG SÔNG HÀN', subtitle: 'Lối ra Cầu Rồng' },
     fishball: { title: 'CÁ VIÊN CHIÊN', subtitle: 'Chú Tư' },
     drinks: { title: 'TRÀ TẮC', subtitle: 'Cô Ba' },
+  },
+  loading: 'Đang mở cửa khuôn viên…',
+  hud: { guest: 'Khách', campus: 'Racket Campus Đà Nẵng' },
+  hints: {
+    move: { key: 'WASD', action: 'Di chuyển' },
+    jump: { key: 'Dấu cách', action: 'Nhảy' },
+    look: { key: 'Kéo chuột', action: 'Xoay góc nhìn' },
+  },
+  map: { label: 'Bản đồ khuôn viên. Chạm để chạy tới, nhấn Enter để về lối vào quảng trường.' },
+  blocked: 'Không tới được chỗ này',
+  prompt: { action: 'Tìm hiểu', key: 'F' },
+  panel: { close: 'Đóng' },
+  zones: {
+    badminton: {
+      name: 'Cầu lông',
+      runTo: 'Chạy tới nhà thi đấu cầu lông',
+      status: 'Đang hoàn thiện',
+      about: 'Sân gỗ, lưới mới và những pha đập cầu cháy sân đang được chuẩn bị. Đây sẽ là môn mở cửa đầu tiên!',
+    },
+    pickleball: {
+      name: 'Pickleball',
+      runTo: 'Chạy tới sân pickleball',
+      status: 'Sắp ra mắt',
+      about: 'Mặt sân đã sơn xong, chỉ còn chờ người chơi. Hẹn gặp bạn bên lưới trong thời gian tới nhé!',
+    },
+    tabletennis: {
+      name: 'Bóng bàn',
+      runTo: 'Chạy tới câu lạc bộ bóng bàn',
+      status: 'Sắp ra mắt',
+      about: 'Đèn lồng đã treo, bàn bóng đang trên đường tới. Khởi động cổ tay trước đi nào!',
+    },
+    fishball: {
+      name: 'Cá viên chiên',
+      runTo: 'Chạy tới quầy cá viên chiên',
+      status: 'Quầy sắp mở',
+      about: 'Chú Tư đang đun nóng chảo dầu. Vài hôm nữa ghé lại là có cá viên nóng giòn!',
+    },
+    drinks: {
+      name: 'Trà tắc',
+      runTo: 'Chạy tới quầy trà tắc',
+      status: 'Quầy sắp mở',
+      about: 'Cô Ba đang vắt tắc và chuẩn bị đá lạnh. Chơi xong mà có một ly thì còn gì bằng!',
+    },
   },
 } as const;

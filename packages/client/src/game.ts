@@ -1,4 +1,15 @@
-import { CAMPUS, createPlayer, FixedLoop, type PlayerState, stepPlayer, TICK } from '@racket/shared';
+import {
+  AutoRun,
+  CAMPUS,
+  createPlayer,
+  FixedLoop,
+  type MoveInput,
+  NavGrid,
+  type PlayerState,
+  stepPlayer,
+  TICK,
+  type Zone,
+} from '@racket/shared';
 import { PerspectiveCamera, Scene } from 'three';
 import { createColliderOutlines } from './engine/colliderOutlines.ts';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
@@ -6,11 +17,21 @@ import { type Blocker, FollowCamera } from './engine/followCamera.ts';
 import { chooseQuality } from './engine/quality.ts';
 import { createView } from './engine/renderer.ts';
 import { cameraRelative } from './input/cameraRelative.ts';
-import { KeyboardMouse } from './input/keyboardMouse.ts';
+import { isTyping, KeyboardMouse } from './input/keyboardMouse.ts';
+import { vi } from './i18n/vi.ts';
+import { createHud } from './ui/hud.ts';
+import { createInfoPanel } from './ui/infoPanel.ts';
+import { createLoadingScreen } from './ui/loadingScreen.ts';
+import { createMinimap } from './ui/minimap.ts';
+import { createToast } from './ui/toast.ts';
+import { createWorldLabels } from './ui/worldLabels.ts';
+import { zoneAt } from './ui/zoneAt.ts';
+import { createZonePrompt } from './ui/zonePrompt.ts';
 import { buildCampus } from './world/buildCampus.ts';
 import { type ChibiLook, createChibi } from './world/chibi.ts';
 import { PALETTE } from './world/palette.ts';
-import { loadSignFont } from './world/signs.ts';
+import { createRunMarker } from './world/runMarker.ts';
+import { loadFonts } from './world/signs.ts';
 import { addDaylight } from './world/sky.ts';
 
 const PLAYER_LOOK: ChibiLook = {
@@ -23,10 +44,14 @@ const PLAYER_LOOK: ChibiLook = {
 /** Animation never jumps further than this, even after a long pause. */
 const MAX_FRAME = 0.1;
 
+/** The key hints go away after this much running. */
+const HINT_SECONDS = 4;
+
 /** For development and browser tests. Present only with `?debug=1`. */
 export interface GameDebug {
   readonly player: PlayerState;
   readonly yaw: number;
+  readonly running: boolean;
   readonly stats: FrameStats;
   /** Durations in milliseconds of every frame since the last `clearFrames`. */
   readonly frames: readonly number[];
@@ -47,11 +72,21 @@ function mixAngle(a: number, b: number, t: number): number {
   return a + difference * t;
 }
 
+/** Waits until the browser has drawn, but not forever: a hidden page does not draw. */
+const nextPaint = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => window.setTimeout(resolve));
+    window.setTimeout(resolve, 200);
+  });
+
 export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const debugging = params.get('debug') === '1';
   const quality = chooseQuality(params);
-  await loadSignFont();
+  document.documentElement.dataset.quality = quality.name;
+  const loading = createLoadingScreen(ui);
+  await loadFonts();
+  await nextPaint(); // building the world keeps the page busy, so show the loading screen first
 
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
@@ -60,7 +95,8 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
   daylight.reflect(view.renderer);
   const campus = buildCampus(quality);
   const avatar = createChibi(PLAYER_LOOK);
-  scene.add(campus.group, avatar.group);
+  const marker = createRunMarker();
+  scene.add(campus.group, avatar.group, marker.group);
 
   const blockers: Blocker[] = CAMPUS.arenas.map((arena) => ({
     solid: CAMPUS.colliders.find((c) => c.id === arena.id)!,
@@ -77,11 +113,47 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
   const loop = new FixedLoop();
   let current = createPlayer(CAMPUS.spawn.x, CAMPUS.spawn.z);
   let previous = current;
+  const autoRun = new AutoRun(new NavGrid(CAMPUS, CAMPUS.player.radius));
+  let zone: Zone | null = null;
+
+  const onRunTo = (x: number, z: number) => autoRun.start({ x, z }, current);
+  const hud = createHud(ui, PLAYER_LOOK);
+  const minimap = createMinimap(ui, onRunTo);
+  const labels = createWorldLabels(ui, [...hud.keepClear, minimap.element], onRunTo);
+  const toast = createToast(ui);
+  const panel = createInfoPanel(ui, (open) => {
+    input.enabled = !open;
+    if (open) autoRun.cancel();
+  });
+  const openPanel = () => {
+    if (zone) panel.open(zone);
+  };
+  const prompt = createZonePrompt(ui, openPanel);
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) return;
+    if (zone && !panel.isOpen) event.preventDefault();
+    openPanel();
+  });
+
+  let movedFor = 0;
+  /** The automatic run steers, unless the player does. */
+  const steer = (manual: MoveInput): MoveInput => {
+    if (!autoRun.active) return manual;
+    const run = autoRun.update(current, manual, TICK);
+    if (run.status === 'blocked') toast.show(vi.blocked);
+    return run.status === 'cancelled' ? manual : { moveX: run.moveX, moveZ: run.moveZ, jump: false };
+  };
   const step = () => {
     const { right, forward, jump } = input.sample();
     const move = cameraRelative(right, forward, camera.yaw);
     previous = current;
-    current = stepPlayer(current, { moveX: move.x, moveZ: move.z, jump }, CAMPUS, TICK);
+    current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK);
+    if ((right !== 0 || forward !== 0) && (movedFor += TICK) > HINT_SECONDS) hud.hideHints();
+    const next = zoneAt(current.x, current.z, zone);
+    if (next !== zone) {
+      zone = next;
+      prompt.show(zone);
+    }
   };
 
   camera.snapTo(current);
@@ -117,7 +189,10 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
     camera.update(shown, dt);
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
+    marker.update(autoRun.path.at(-1), time);
     view.render();
+    minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path }, time);
+    labels.update(lens, zone, dt);
   };
 
   let overlay: DebugOverlay | null = null;
@@ -138,6 +213,9 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
       get yaw() {
         return camera.yaw;
       },
+      get running() {
+        return autoRun.active;
+      },
       get stats() {
         return shownOverlay.stats;
       },
@@ -150,6 +228,7 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
       place(x, z, yaw) {
         current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + Math.PI, 1) };
         previous = current;
+        autoRun.cancel();
         camera.snapTo(current, yaw);
       },
     };
@@ -165,5 +244,6 @@ export async function startGame(canvas: HTMLCanvasElement, ui: HTMLElement): Pro
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+  loading.hide();
   document.documentElement.dataset.ready = 'true';
 }

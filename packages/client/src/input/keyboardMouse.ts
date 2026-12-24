@@ -22,7 +22,8 @@ const MOVE_KEYS: Record<string, readonly [right: number, forward: number]> = {
   ArrowRight: [1, 0],
 };
 
-function isTyping(event: KeyboardEvent): boolean {
+/** Whether a key press belongs to a text field, not to the game. */
+export function isTyping(event: KeyboardEvent): boolean {
   const target = event.target;
   return (
     event.isComposing ||
@@ -34,6 +35,7 @@ function isTyping(event: KeyboardEvent): boolean {
 export class KeyboardMouse {
   readonly #held = new Set<string>();
   #jumpPressed = false;
+  #enabled = true;
   #dragPointer: number | null = null;
   #dragX = 0;
   #dragY = 0;
@@ -42,8 +44,10 @@ export class KeyboardMouse {
   constructor(surface: HTMLElement, handlers: DragHandlers) {
     this.#handlers = handlers;
     window.addEventListener('keydown', (event) => {
-      if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!this.#enabled || isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.code !== 'Space' && !(event.code in MOVE_KEYS)) return;
+      // Space on a focused button presses that button.
+      if (event.code === 'Space' && event.target instanceof HTMLButtonElement) return;
       event.preventDefault(); // keeps the page from scrolling
       if (event.code === 'Space' && !event.repeat) this.#jumpPressed = true;
       this.#held.add(event.code);
@@ -83,6 +87,12 @@ export class KeyboardMouse {
     const jump = this.#jumpPressed || this.#held.has('Space');
     this.#jumpPressed = false;
     return { right: Math.sign(right), forward: Math.sign(forward), jump };
+  }
+
+  /** While disabled, keys are left to whatever is open on top of the game. */
+  set enabled(value: boolean) {
+    this.#enabled = value;
+    if (!value) this.release();
   }
 
   release(): void {
