@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Walkable Campus
 status: executing
-stopped_at: 01-05 built and tested; waiting for the owner's real-phone check
+stopped_at: Phase 2 planned (7 plans); 01-05 still waits for the owner's real-phone check
 last_updated: "2026-12-24T09:26:23.264Z"
 last_activity: 2026-12-24
-last_activity_desc: Built plan 01-05, phone check postponed
+last_activity_desc: Planned Phase 2
 state_head: 037b3edbf69639abf8a47512437775bd33305d4f
 progress:
   total_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 1 (Walkable Campus) — READY TO EXECUTE
 Plan: 4 of 5 in current phase
 Status: 01-05 waits for the real-phone check
-Last activity: 2026-12-24 — Built plan 01-05, phone check postponed
+Last activity: 2026-12-24 — Planned Phase 2
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -63,6 +63,8 @@ Recent decisions affecting current work:
 - [Roadmap]: Five playable phases rather than the eight layered ones suggested by research
 - [Roadmap]: Bot matches come before online matches, on a shared simulation the server reuses
 - [Roadmap]: Public hosting starts in Phase 4, so online matches are tested on a real server
+- [Phase 2]: Own skinned chibi and landmarks made in code; Kenney CC0 models for vehicles and props, each download approved by the owner
+- [Phase 2]: Mirror water on the high preset only; no fireworks (v2) unless the owner asks
 
 ### Pending Todos
 
@@ -86,5 +88,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24
-Stopped at: 01-05 built and tested; waiting for the owner's real-phone check
+Stopped at: Phase 2 planned (7 plans); 01-05 still waits for the owner's real-phone check
 Resume file: None
