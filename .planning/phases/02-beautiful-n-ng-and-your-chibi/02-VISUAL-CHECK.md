@@ -1,6 +1,6 @@
 # Visual Check: Phase 2
 
-18 pairs, prototype on the left and the game on the right: spawn, plaza, north gate, cầu lông, stall and character close up, by day, at sunset and at night. All viewed by the executor. The owner has not judged them yet.
+18 pairs, prototype on the left and the game on the right: spawn, plaza, north gate, cầu lông, stall and character close up, by day, at sunset and at night. All viewed by the executor. Owner, 2026-12-24, not on a phone: "Mượt và đẹp" (smooth and beautiful).
 
 - `progress/02-07-day.png`, `progress/02-07-sunset.png`, `progress/02-07-night.png`
 

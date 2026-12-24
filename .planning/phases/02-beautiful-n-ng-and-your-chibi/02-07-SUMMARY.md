@@ -16,7 +16,7 @@ status: waiting-for-owner
 
 # Phase 2 Plan 07: Automatic Detail and Polish Summary
 
-**The game lowers its own detail when frames are slow and raises it again when there is room. Tasks 1 and 2 are done. Task 3, the owner's check on a real phone, is open, so this plan, CTL-06 and WLD-03 are not complete.**
+**The game lowers its own detail when frames are slow and raises it again when there is room. Tasks 1 and 2 are done. The owner finds it "mượt và đẹp" (smooth and beautiful), but postponed Task 3, the check on a real phone, on 2026-12-24, so this plan, CTL-06 and WLD-03 are not complete.**
 
 ## Task Commits
 1. **Automatic detail and polish** - `8b897c4`

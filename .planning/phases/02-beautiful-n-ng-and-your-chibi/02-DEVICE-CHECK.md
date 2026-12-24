@@ -1,6 +1,6 @@
 # Device Check: Phase 2
 
-**Waiting for the owner.** Nothing below has been tried on a real device. A row stays "untested" until somebody did it.
+**Phone check postponed by the owner on 2026-12-24.** Nothing below has been tried on a phone. A row stays "untested" until somebody did it.
 
 ## How to run it
 1. On a trusted Wi-Fi: `npm run dev:lan`. Open the network address it prints on the phone, with `/?debug=1` at the end. Stop the server afterwards.
@@ -39,4 +39,4 @@ The development server is slower to load than the finished build; loading time i
 ## The look
 Pictures: `progress/02-07-day.png`, `progress/02-07-sunset.png`, `progress/02-07-night.png` (left the prototype, right the game).
 
-Question for the owner: is the world clearly better, and is it fancy and smooth enough? **Not answered yet.**
+Question for the owner: is the world clearly better, and is it fancy and smooth enough? Owner, 2026-12-24: "Mượt và đẹp" (smooth and beautiful). Not said from a phone; the smoothness on a phone is still to be judged.
