@@ -33,7 +33,7 @@ playable online and the game passes its launch checks.
   3. Player cannot walk through any solid object or leave the playable area, and tapping the minimap or a world label runs there from any camera angle without getting stuck or losing control
   4. On a real phone, held in landscape, player can move, turn the camera, jump and interact by touch, with no accidental zoom, scroll or text selection
   5. Approaching the pickleball or bóng bàn arena shows "sắp ra mắt"
-**Plans**: 1/5 plans executed
+**Plans**: 2/5 plans executed
 **UI hint**: yes
 
 Plans:
@@ -41,7 +41,7 @@ Plans:
 - [x] 01-01: Project workspaces, one-command scripts, prototype baseline and parity list
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 01-02: Tested movement, collision and click-to-run logic
+- [x] 01-02: Tested movement, collision and click-to-run logic
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-03: The campus in 3D with smooth camera and animated chibi
@@ -135,7 +135,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5. Phases 3 and 4 may o
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Walkable Campus | 1/5 | In Progress | - |
+| 1. Walkable Campus | 2/5 | In Progress | - |
 | 2. Beautiful Đà Nẵng and Your Chibi | 0/TBD | Not started | - |
 | 3. Cầu Lông Against Bots | 0/TBD | Not started | - |
 | 4. Live Shared Campus | 0/TBD | Not started | - |
