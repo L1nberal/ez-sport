@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Walkable Campus
 status: executing
-stopped_at: Phase 3 planned (8 plans); next is 03-05. 01-05 and 02-07 wait for the postponed phone check
+stopped_at: 03-08 is built and waits for the owner to play; 01-05 and 02-07 wait for the postponed phone check
 last_updated: "2026-12-24T09:26:23.264Z"
-last_activity: 2026-12-24
-last_activity_desc: Completed plan 03-04
+last_activity: 2026-12-25
+last_activity_desc: Completed plan 03-07
 state_head: 037b3edbf69639abf8a47512437775bd33305d4f
 progress:
   total_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 1 (Walkable Campus) — READY TO EXECUTE
 Plan: 4 of 5 in current phase
 Status: 01-05 and 02-07 wait for the real-phone check
-Last activity: 2026-12-24 — Completed plan 03-04
+Last activity: 2026-12-25 — Completed plan 03-07
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -71,6 +71,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
+- Owner plays Phase 3 on the computer. Steps and questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
 - Real-phone check for 02-07 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/02-beautiful-n-ng-and-your-chibi/02-DEVICE-CHECK.md`. Afterwards finish 02-07-SUMMARY.md and close Phase 2.
 - The first camera drag after loading still sometimes takes one 33 ms frame (see 02-VISUAL-CHECK.md)
 - Real-phone check for 01-05 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/01-walkable-campus/01-DEVICE-CHECK.md`. Afterwards write 01-05-SUMMARY.md and close Phase 1.
@@ -93,5 +94,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24
-Stopped at: Phase 3 planned (8 plans); next is 03-05. 01-05 and 02-07 wait for the postponed phone check
+Stopped at: 03-08 is built and waits for the owner to play; 01-05 and 02-07 wait for the postponed phone check
 Resume file: None

@@ -23,7 +23,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 - [x] **WLD-05**: Player cannot walk through buildings, trees, stalls, fences or other solid objects, and cannot leave the playable area
 - [x] **WLD-06**: Player can tap the minimap or a world label to run there, from any camera angle, without getting stuck or losing control
 - [x] **WLD-07**: Pickleball and bóng bàn arenas are visible in the campus and show "sắp ra mắt" when approached
-- [ ] **WLD-08**: Player can buy snacks with coins for a timed speed or jump buff that applies in the campus only, never in matches
+- [x] **WLD-08**: Player can buy snacks with coins for a timed speed or jump buff that applies in the campus only, never in matches
 
 ### Avatar
 
@@ -46,23 +46,23 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Match (Cầu Lông)
 
-- [ ] **MAT-01**: Player can enter the cầu lông arena and start a match on a regulation-size court; the racket appears in the character's hand only inside a match
+- [x] **MAT-01**: Player can enter the cầu lông arena and start a match on a regulation-size court; the racket appears in the character's hand only inside a match
 - [ ] **MAT-02**: The shuttle flies like a shuttle — fast off the racket, slowing sharply, dropping steeply — and never passes through a racket or the net
-- [ ] **MAT-03**: Player can serve, and hit clears, drops and smashes including a jump smash
-- [ ] **MAT-04**: The match follows the rules: service court by score, service faults, shuttle out, shuttle into the net, correct line calls
-- [ ] **MAT-05**: Matches are scored best of three games to 15, win by 2, capped at 21, with a scoreboard and server indicator
-- [ ] **MAT-06**: Player can choose singles (1v1) or doubles (2v2), with doubles service rotation
-- [ ] **MAT-07**: Player can pause or forfeit, and sees a results screen with rematch and return to campus
-- [ ] **MAT-08**: The first match starts with a short guide that can be skipped
-- [ ] **MAT-09**: Player can use a practice court to hit freely with no scoring
-- [ ] **MAT-10**: Player earns coins for finishing matches
+- [x] **MAT-03**: Player can serve, and hit clears, drops and smashes including a jump smash
+- [x] **MAT-04**: The match follows the rules: service court by score, service faults, shuttle out, shuttle into the net, correct line calls
+- [x] **MAT-05**: Matches are scored best of three games to 15, win by 2, capped at 21, with a scoreboard and server indicator
+- [x] **MAT-06**: Player can choose singles (1v1) or doubles (2v2), with doubles service rotation
+- [x] **MAT-07**: Player can pause or forfeit, and sees a results screen with rematch and return to campus
+- [x] **MAT-08**: The first match starts with a short guide that can be skipped
+- [x] **MAT-09**: Player can use a practice court to hit freely with no scoring
+- [x] **MAT-10**: Player earns coins for finishing matches
 
 ### Bots
 
 - [ ] **BOT-01**: Player can choose a bot level — Dễ, Vừa or Khó — where Dễ is beatable by a newcomer and Khó is a real challenge
-- [ ] **BOT-02**: Bots move and hit under the same limits as players and make believable mistakes
-- [ ] **BOT-03**: In doubles, bots can play as the player's partner and as opponents without fighting each other for the shuttle
-- [ ] **BOT-04**: Bots fill empty seats and are always labelled as bots
+- [x] **BOT-02**: Bots move and hit under the same limits as players and make believable mistakes
+- [x] **BOT-03**: In doubles, bots can play as the player's partner and as opponents without fighting each other for the shuttle
+- [x] **BOT-04**: Bots fill empty seats and are always labelled as bots
 
 ### Online
 
@@ -147,7 +147,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WLD-05 | Phase 1 | Complete |
 | WLD-06 | Phase 1 | Complete |
 | WLD-07 | Phase 1 | Complete |
-| WLD-08 | Phase 3 | Pending |
+| WLD-08 | Phase 3 | Complete |
 | AVT-01 | Phase 2 | Complete |
 | AVT-02 | Phase 2 | Complete |
 | AVT-03 | Phase 2 | Complete |
@@ -161,20 +161,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CTL-05 | Phase 1 | Pending |
 | CTL-06 | Phase 2 | Pending |
 | CTL-07 | Phase 1 | Pending |
-| MAT-01 | Phase 3 | Pending |
+| MAT-01 | Phase 3 | Complete |
 | MAT-02 | Phase 3 | Pending |
-| MAT-03 | Phase 3 | Pending |
-| MAT-04 | Phase 3 | Pending |
-| MAT-05 | Phase 3 | Pending |
-| MAT-06 | Phase 3 | Pending |
-| MAT-07 | Phase 3 | Pending |
-| MAT-08 | Phase 3 | Pending |
-| MAT-09 | Phase 3 | Pending |
-| MAT-10 | Phase 3 | Pending |
+| MAT-03 | Phase 3 | Complete |
+| MAT-04 | Phase 3 | Complete |
+| MAT-05 | Phase 3 | Complete |
+| MAT-06 | Phase 3 | Complete |
+| MAT-07 | Phase 3 | Complete |
+| MAT-08 | Phase 3 | Complete |
+| MAT-09 | Phase 3 | Complete |
+| MAT-10 | Phase 3 | Complete |
 | BOT-01 | Phase 3 | Pending |
-| BOT-02 | Phase 3 | Pending |
-| BOT-03 | Phase 3 | Pending |
-| BOT-04 | Phase 3 | Pending |
+| BOT-02 | Phase 3 | Complete |
+| BOT-03 | Phase 3 | Complete |
+| BOT-04 | Phase 3 | Complete |
 | ONL-01 | Phase 4 | Pending |
 | ONL-02 | Phase 4 | Pending |
 | ONL-03 | Phase 4 | Pending |

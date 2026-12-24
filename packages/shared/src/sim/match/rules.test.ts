@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Mode } from './court.ts';
-import { awardRally, newScore, receiverOf, RULES_3X15, type Score, type Side, serverOf, winnerOf } from './rules.ts';
+import { awardRally, isGamePoint, newScore, receiverOf, RULES_3X15, type Score, type Side, serverOf, winnerOf } from './rules.ts';
 
 const play = (score: Score, winners: Iterable<Side>) => {
   for (const w of winners) score = awardRally(score, w, RULES_3X15);
@@ -35,6 +35,16 @@ test.each([
 
 test.each([[15, 14], [20, 19], [20, 20]])('a game goes on at %i-%i', (a, b) => {
   expect(play(start(), upTo(a, b)).points).toEqual([a, b]);
+});
+
+test.each([
+  [13, 13, false],
+  [14, 13, true],
+  [14, 14, false],
+  [14, 15, true],
+  [20, 20, true],
+])('at %i-%i a game point: %s', (a, b, expected) => {
+  expect(isGamePoint(play(start(), upTo(a, b)), RULES_3X15)).toBe(expected);
 });
 
 test('singles: even serves from the right, odd from the left', () => {

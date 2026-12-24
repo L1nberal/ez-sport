@@ -33,18 +33,23 @@ export interface Chibi {
   setLook(look: Look): void;
   /** Smiles for a moment. */
   cheer(): void;
+  /** Waves with the right hand, or takes a bite. */
+  gesture(kind: 'wave' | 'eat'): void;
   /** Fewer triangles on slow devices. Only for people whose look stays the same. */
   setPlain(on: boolean): void;
   /** Only in a match. */
   setRacket(on: boolean): void;
   /** With a racket in hand `stroke` says what the arm does. */
   update(motion: ChibiMotion, dt: number, stroke?: Stroke | null): void;
+  /** Head and shoulders hang after a lost point. */
+  bow(on: boolean): void;
   /** Turns the head, in radians from straight ahead. */
   lookTowards(yaw: number): void;
 }
 
 const BLINK = 0.12;
 const CHEER = 1.1;
+const GESTURE = { wave: 1.8, eat: 1.2 };
 
 /** Things that several characters may share. Freed when the last one stops using them. */
 class Shared<T> {
@@ -126,6 +131,10 @@ export function createChibi(first: Look): Chibi {
   /** In the background of a plain world. */
   let standing = false;
   let cheering = 0;
+  let gesture: 'wave' | 'eat' = 'wave';
+  let gesturing = 0;
+  let bowed = false;
+  let bowing = 0;
   /** The face that is on: while cheering a happy one. */
   let worn = '';
   let untilBlink = 1 + ((seed * 1.7) % 4);
@@ -166,6 +175,13 @@ export function createChibi(first: Look): Chibi {
       cheering = CHEER;
       wear();
     },
+    gesture(kind) {
+      gesture = kind;
+      gesturing = GESTURE[kind];
+    },
+    bow(on) {
+      bowed = on;
+    },
     setPlain(on) {
       both ??= { full: body.geometry, plain: simpler(() => buildBody(look!)) };
       body.geometry = on ? both.plain : both.full;
@@ -194,8 +210,26 @@ export function createChibi(first: Look): Chibi {
       bones.root.position.set(0, (height = lift), 0);
       const wide = 1 / Math.sqrt(tall);
       bones.root.scale.set(wide, tall, wide);
+      bowing += ((bowed ? 1 : 0) - bowing) * (1 - Math.exp(-7 * dt));
+      if (bowing > 0.01) {
+        bones.head.rotation.x += 0.42 * bowing;
+        bones.chest.rotation.x += 0.2 * bowing;
+      }
       if (racket?.visible) swingArm(figure, stroke, RACKET_LENGTH, Math.sin(motion.stride) * motion.run);
 
+      if (gesturing > 0) {
+        gesturing = Math.max(0, gesturing - dt);
+        const t = 1 - gesturing / GESTURE[gesture];
+        const share = Math.min(1, t * 6, (1 - t) * 6);
+        // The skeleton names sides as seen from the front: "L" is the right hand.
+        const { armL: arm, elbowL: elbow } = bones;
+        if (gesture === 'wave') {
+          arm.rotation.set(0, 0, arm.rotation.z + (-2.55 + Math.sin(t * 26) * 0.28 - arm.rotation.z) * share, 'YXZ');
+        } else {
+          arm.rotation.set(arm.rotation.x + (-1.15 - arm.rotation.x) * share, arm.rotation.y, arm.rotation.z + (0.35 - arm.rotation.z) * share, 'YXZ');
+          elbow.rotation.x += (-1.75 + Math.sin(t * 22) * 0.12 - elbow.rotation.x) * share;
+        }
+      }
       if (cheering > 0 && (cheering -= dt) <= 0) wear();
       untilBlink -= dt;
       if (untilBlink <= 0) {

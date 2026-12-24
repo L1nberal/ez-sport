@@ -24,8 +24,8 @@ export interface MatchConfig {
   readonly seats: readonly Seat[];
   readonly seed: number;
   readonly rules?: RuleSet;
-  /** Shuttles keep coming and nobody counts. */
-  readonly practice?: boolean;
+  /** Shuttles keep coming and nobody counts. With 'still' none comes yet. */
+  readonly practice?: boolean | 'still';
 }
 
 /** All a player can ask for. Directions are in the world; `shot` stays set while the button is down. */
@@ -322,7 +322,7 @@ function playServe(state: MatchState, server: number, button: Button, ticks: num
 
 function rally(state: MatchState, wishes: readonly MatchInput[], events: MatchEvent[]): MatchState {
   const { config, score, shuttle: from } = state;
-  const practice = config.practice === true;
+  const practice = Boolean(config.practice);
   let bodies = moveBodies(state, wishes, (i) => courtFor(state, i)).map((body, i): Body => {
     const { shot } = wishes[i]!;
     if (body.swing) return body.swing.age >= SWING_TICKS ? { ...body, swing: null } : { ...body, swing: { ...body.swing, age: body.swing.age + 1 } };
@@ -332,7 +332,7 @@ function rally(state: MatchState, wishes: readonly MatchInput[], events: MatchEv
 
   if (practice && !state.last) {
     const waiting = { ...state, bodies };
-    return state.age >= FEED_PAUSE ? feed(waiting, events) : waiting;
+    return state.age >= FEED_PAUSE && config.practice !== 'still' ? feed(waiting, events) : waiting;
   }
 
   const moved = stepShuttle(from, TICK);

@@ -6,10 +6,13 @@ import { draw } from '../match/random.ts';
 import { predictFlight } from '../match/shuttle.ts';
 import { type Button, REACH_TOP } from '../match/swing.ts';
 import type { Skill } from './levels.ts';
+import { giveWay, planTeam, type TeamPlan } from './team.ts';
 
 /** Plays one seat. It gets what a person sees, and answers with what a person can press. */
 export interface Bot {
   decide(state: MatchState): MatchInput;
+  /** Doubles: the bot is playing a shuttle that its partner left. */
+  readonly tookOver: boolean;
 }
 
 /** What the bot makes of one shuttle that comes towards it. */
@@ -66,6 +69,7 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
   let serve: { readonly button: Button; readonly aim: number; readonly ticks: number } | null = null;
   /** The last picture is used as long as the head has not caught up: nothing newer leaks in. */
   let home = { x: 0, z: 3.7 };
+  let team: TeamPlan | null = null;
 
   const think = (state: MatchState, end: End, key: number): Plan => {
     const { shuttle } = state;
@@ -107,8 +111,12 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
     }
 
     const depth = Math.abs(point.z);
-    const rival = state.config.seats.findIndex((s) => s.side !== state.config.seats[seat]!.side);
-    const other = rival < 0 ? { x: 0, z: -4 * end } : state.bodies[rival]!.move;
+    const rivals = state.bodies.filter((_, i) => state.config.seats[i]!.side !== state.config.seats[seat]!.side).map((b) => b.move);
+    // Two opponents leave open the side on which they do not stand, and in front of the one further back.
+    const other = {
+      x: rivals.reduce((sum, r) => sum + r.x, 0) / rivals.length,
+      z: rivals.reduce((deep, r) => (Math.abs(r.z) < Math.abs(deep) ? r.z : deep), -9 * end),
+    };
     const pressed = tick * TICK < 0.55;
     let button: Button;
     if (high && !pressed && random() < skill.smash * (depth < 4.5 ? 1.15 : 0.75)) button = 'smash';
@@ -146,11 +154,16 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
     return { moveX: dx * share, moveZ: dz * share };
   };
 
-  const goHome = (state: MatchState, end: End): MatchInput => ({
-    ...walk(state, home.x, home.z * end, skill.pace * (0.35 + 0.6 * skill.recover)),
-    jump: false,
-    shot: null,
-  });
+  const goHome = (state: MatchState, end: End): MatchInput => {
+    const pace = skill.pace * (0.35 + 0.6 * skill.recover);
+    const place = team?.places[seat];
+    if (!place) return { ...walk(state, home.x, home.z * end, pace), jump: false, shot: null };
+    // The error of a careless player: not quite back at the place.
+    const way = walk(state, place.x + home.x * 0.4, place.z, Math.max(pace, 0.55));
+    const partner = state.config.seats.findIndex((s, i) => i !== seat && s.side === state.config.seats[seat]!.side);
+    const push = giveWay(state.bodies[seat]!.move, state.bodies[partner]!.move);
+    return { moveX: way.moveX + push.x, moveZ: way.moveZ + push.z, jump: false, shot: null };
+  };
 
   const serving = (state: MatchState): MatchInput => {
     if (servingSeat(state) !== seat) return NO_INPUT;
@@ -170,10 +183,14 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
   };
 
   return {
+    get tookOver() {
+      return team?.taken === true && team.owner === seat;
+    },
     decide(state) {
       const own = state.config.seats[seat]!;
       const end = state.score.ends[own.side];
       if (state.phase !== 'rally') {
+        team = null;
         plan = news = null;
         hold = 0;
         if (state.phase === 'serve') return serving(state);
@@ -183,6 +200,7 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
       serve = null;
       const { last } = state;
       if (!last) return NO_INPUT;
+      if (state.config.mode === 'doubles') team = planTeam(state, own.side, team);
 
       if (last.side === own.side) {
         plan = news = null;
@@ -191,6 +209,11 @@ export function createBot(skill: Skill, seat: number, first: number): Bot {
         return goHome(state, end);
       }
       if (last.serve && receivingSeat(state) !== seat) return NO_INPUT;
+      if (team && team.owner !== seat) {
+        plan = news = null;
+        hold = 0;
+        return goHome(state, end);
+      }
 
       const key = state.hits;
       if (plan?.rally !== key) {

@@ -43,6 +43,7 @@ export {
   type Score,
   type Side,
   type Turn,
+  isGamePoint,
 } from './sim/match/rules.ts';
 export { NavGrid, type Point } from './sim/movement/pathfinding.ts';
 export {
@@ -60,7 +61,9 @@ export {
   type ShirtColor,
 } from './profile/look.ts';
 export { decodeSave, encodeSave, type Decoded } from './profile/code.ts';
-export { COINS_MAX, isNewerSave, newSave, parseSave, SAVE_VERSION, type Save } from './profile/save.ts';
+export { COINS_MAX, LEVEL_IDS, MATCH_MODES, isNewerSave, newSave, parseSave, SAVE_VERSION, type Save } from './profile/save.ts';
 export { cleanNickname, NICKNAME_MAX, NICKNAME_MIN, nicknameLength, randomNickname } from './profile/nickname.ts';
 export { type Bot, createBot } from './sim/bots/bot.ts';
 export { BOT_LEVELS, type Skill } from './sim/bots/levels.ts';
+export { matchCoins } from './profile/rewards.ts';
+export { abilityWith, buySnack, NO_SNACKS, passTime, SNACK_IDS, SNACK_SECONDS, SNACKS, type SnackId, type Snacks } from './campus/snacks.ts';

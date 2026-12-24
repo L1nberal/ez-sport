@@ -1,0 +1,46 @@
+---
+phase: 03-c-u-l-ng-against-bots
+plan: 08
+subsystem: client-hall
+tags: [effects, polish, performance, owner-check]
+provides:
+  - createEffects, isGamePoint, Hall.setTension, Chibi.bow
+  - hall.spec.ts with budgets and 30 s of doubles
+affects: [phase-4, phase-5]
+tech-stack:
+  added: []
+  patterns: [effects are made once and pooled]
+key-decisions:
+  - "At game point the air of the room gets darker and the light on the court brighter; no lights are added"
+requirements-completed: []
+completed: 
+status: waiting-for-owner
+---
+
+# Phase 3 Plan 08: Effects, Polish and the Owner Plays
+
+**Hits spark, points rain paper, losers hang their heads, and the hall runs at 60 fps. Task 3, the owner's match, is open.**
+
+## Verified
+- Browser tests: 185 passed, 17 skipped, 0 failed; the 30 s tests passed too. Unit tests, typecheck and build pass
+- Most of the hall in play, budgets 200 calls / 800k triangles on the computer, 110 / 350k on phones and 80 / 200k at the lowest detail:
+
+| | Singles, detail 0 | Doubles, detail 0 | Doubles, detail 4 |
+|---|---|---|---|
+| Computer | 62 / 95k | 79 / 153k | 78 / 146k |
+| Phone size | 48 / 95k | 67 / 153k | 61 / 145k |
+
+- 30 s of doubles between bots, desktop project: median 59.9 fps, slowest frame 17 ms, no growth in memory. These are numbers of the development Mac, not of a phone
+- Bots measured again after all changes, singles and doubles: levels keep their order and all targets
+- Pictures: 03-VISUAL-CHECK.md
+
+## Deviations from Plan
+- Smoothness was measured for 30 s, not 60
+- The effects are compiled together with the hall, not while the lobby is open
+- Whole matches in the tests are played partly in fast motion. Keyboard and touch buttons are tested in rallies, but no whole match was played in real time with them
+- One unit test that plays whole matches got 30 s instead of 5 s: it ran out of time when the machine was busy
+
+## Known Limits
+- Nobody has played it yet: 03-DEVICE-CHECK.md. CTL-01, MAT-02 and BOT-01 wait for the owner, CTL-03 for a real phone
+- Equal players need about 14 to 20 minutes for a match
+- No sound (C-13)

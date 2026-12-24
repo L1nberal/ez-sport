@@ -2,6 +2,8 @@ import { COURT, type End } from '@racket/shared';
 import type { Vec3 } from './followCamera.ts';
 
 const BACK = 14.8;
+/** The way round leads past the side of the court, inside the walls. */
+const BESIDE = 9.6;
 const HEIGHT = 7.6;
 const LOOK = { y: 0.6, z: 1.2 };
 /** Seconds to walk round to the other end. */
@@ -52,7 +54,7 @@ export class CourtCamera {
     const angle = smooth(this.#turned) * Math.PI;
     const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
     const back = BACK - this.#push * 0.35;
-    this.position.x = sin * back + this.#aside * 0.32;
+    this.position.x = sin * BESIDE + this.#aside * 0.32;
     this.position.y = HEIGHT - this.#push * 0.12;
     this.position.z = cos * back;
     this.lookAt.x = -sin * LOOK.z + this.#aside * 0.22;

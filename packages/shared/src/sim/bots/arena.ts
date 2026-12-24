@@ -21,6 +21,9 @@ export interface Outcome {
   /** The fastest run and the highest jump of anybody, to compare with MATCH_ABILITY. */
   readonly fastest: number;
   readonly highest: number;
+  /** Doubles: share of rally ticks in which partners are closer than 0.8 m, and ticks with two swings of one side. */
+  readonly crowded: number;
+  readonly clashes: number;
 }
 
 /** Plays matches without a screen, as fast as possible. */
@@ -29,6 +32,7 @@ export function playMatches(a: Skill, b: Skill, count: number, seed = 1, mode: M
   const shots: Record<string, number> = {};
   let struck = 0;
   let [fastest, highest] = [0, 0];
+  let [close, clashes, rallyTicks] = [0, 0, 0];
   for (let n = 0; n < count; n++) {
     const seat = (side: Side, player: 0 | 1) => ({ side, player, name: '', look: DEFAULT_LOOK, control: 'easy' as const });
     const config: MatchConfig = { mode, seed: seed * 1000 + n, seats: mode === 'singles' ? [seat(0, 0), seat(1, 0)] : [seat(0, 0), seat(0, 1), seat(1, 0), seat(1, 1)] };
@@ -54,10 +58,18 @@ export function playMatches(a: Skill, b: Skill, count: number, seed = 1, mode: M
         highest = Math.max(highest, move.y);
       }
       ticks++;
+      if (mode === 'doubles' && state.phase === 'rally') {
+        rallyTicks += 2;
+        for (const i of [0, 2]) {
+          const [p, q] = [state.bodies[i]!, state.bodies[i + 1]!];
+          if (Math.sqrt((p.move.x - q.move.x) ** 2 + (p.move.z - q.move.z) ** 2) < 0.8) close++;
+          if (p.swing && q.swing) clashes++;
+        }
+      }
       if (ticks > 60 * 60 * 90 * count) throw new Error('A match does not end');
     }
     if (state.score.winner === 0) wins++;
   }
   for (const kind of Object.keys(shots)) shots[kind]! /= struck;
-  return { matches: count, wins: wins / count, points: points / rallies, rally: hits / rallies, winners: winners / rallies, shots, seconds: ticks / 60 / count, fastest, highest };
+  return { matches: count, wins: wins / count, points: points / rallies, rally: hits / rallies, winners: winners / rallies, shots, seconds: ticks / 60 / count, fastest, highest, clashes, crowded: rallyTicks ? close / rallyTicks : 0 };
 }

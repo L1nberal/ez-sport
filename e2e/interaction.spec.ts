@@ -83,9 +83,11 @@ for (const zone of CAMPUS.zones) {
     await expectVietnamese(page);
 
     await page.keyboard.press('KeyF');
-    const panel = page.getByRole('dialog', { name: text.name });
+    // At the badminton hall a match can be chosen instead.
+    const lobby = zone.id === 'badminton';
+    const panel = page.getByRole('dialog', { name: lobby ? vi.lobby.title : text.name });
     await expect(panel).toBeVisible();
-    await expect(panel).toContainText(text.about);
+    await expect(panel).toContainText(lobby ? vi.lobby.play : text.about);
     await expectVietnamese(page);
     const before = await player(page);
     await page.keyboard.press('KeyW', { delay: 300 });

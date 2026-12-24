@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { expect, test } from 'vitest';
+import { HALL } from '../hall/size.ts';
 import { COURT_CORNERS, COURT_LENS, CourtCamera } from './courtCamera.ts';
 
 function seen(camera: CourtCamera, aspect: number): Vector3[] {
@@ -24,6 +25,18 @@ test.each([16 / 9, 16 / 10, 19.5 / 9])('the whole court is in the picture at %f,
       }
     }
   }
+});
+
+test('on the way round it stays inside the walls', () => {
+  const camera = new CourtCamera();
+  camera.snapTo(1);
+  let widest = 0;
+  for (let i = 0; i < 100; i++) {
+    camera.update(4, 0, -1, 1 / 60);
+    widest = Math.max(widest, Math.abs(camera.position.x));
+  }
+  expect(widest).toBeGreaterThan(7);
+  expect(widest).toBeLessThan(HALL.width / 2 - 1);
 });
 
 test('it walks round when ends change, and jumps there for those who want less motion', () => {

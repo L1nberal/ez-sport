@@ -1,5 +1,5 @@
 import type { WebGLRenderer } from 'three';
-import { type Look, FixedLoop, type MatchState, type MoodId, parseLook, type Save, type PlayerState } from '@racket/shared';
+import { type Look, FixedLoop, type MatchState, type MoodId, parseLook, type Save, type PlayerState, type Snacks } from '@racket/shared';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { DetailControl, detailLevels } from './engine/detail.ts';
 import { chooseQuality } from './engine/quality.ts';
@@ -8,12 +8,14 @@ import { createView, type View } from './engine/renderer.ts';
 import { createViewport } from './engine/viewport.ts';
 import { KeyboardMouse } from './input/keyboardMouse.ts';
 import { createTouchControls } from './input/touchControls.ts';
+import type { Choice } from './hall/roster.ts';
 import { vi } from './i18n/vi.ts';
 import { openStore } from './profile/store.ts';
 import { createCampusPlace } from './scenes/campus.ts';
 import type { HallPlace } from './scenes/hall.ts';
 import type { Place, Reason, Shell } from './scenes/place.ts';
 import { createCurtain } from './ui/curtain.ts';
+import { createLobbyPanel } from './ui/lobbyPanel.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
@@ -38,12 +40,20 @@ export interface GameDebug {
   place(x: number, z: number, yaw: number, towards?: boolean): void;
   /** Null on the campus. */
   readonly match: MatchState | null;
+  /** A bot plays for the person. */
+  autoplay(on: boolean): void;
+  /** Plays on without drawing until a point is given or the match is over. */
+  nextPoint(): void;
   readonly look: Look;
   setLook(look: Look): void;
   readonly nickname: string;
   setNickname(name: string): void;
   readonly save: Save;
   setCoins(coins: number): void;
+  readonly snacks: Snacks;
+  digest(seconds: number): void;
+  /** As if the guide of the first match had been seen. */
+  setGuided(): void;
   /** Level of detail: 0 is everything. */
   readonly detail: number;
   /** Keeps a level, or with null leaves the choice to the game again. */
@@ -128,11 +138,18 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       return blocks.size > 0;
     },
   };
-  const campus = createCampusPlace(shell, () => void practise());
+  const campus = createCampusPlace(shell, () => {
+    void import('./scenes/hall.ts').catch(() => {}); // while the player chooses
+    lobby.open({ mode: store.save.matchMode, level: store.save.matchLevel });
+  });
+  const lobby = createLobbyPanel(ui, (open) => shell.block('panel', open), (choice) => void enterHall(choice));
   active = campus;
   campus.enter();
   createRotatePrompt(ui, (covering) => {
-    if (covering) campus.closePanels();
+    if (covering) {
+      campus.closePanels();
+      lobby.close();
+    }
     shell.block('upright', covering);
   });
 
@@ -175,6 +192,8 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       get match() {
         return active === hall && hall ? hall.state : null;
       },
+      autoplay: (on) => hall?.autoplay(on),
+      nextPoint: () => hall?.nextPoint(),
       get look() {
         return store.save.look;
       },
@@ -187,6 +206,11 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
         return store.save;
       },
       setCoins: (coins) => store.update({ coins }),
+      get snacks() {
+        return campus.snacks;
+      },
+      digest: campus.digest,
+      setGuided: () => store.update({ guided: true }),
       get detail() {
         return detailLevel();
       },
@@ -281,12 +305,11 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     shell.block('travel', false);
     curtain.open();
   };
-  const practise = () =>
+  const enterHall = (choice: Choice | 'practice') =>
     go(async () => {
       const { createHallPlace } = await import('./scenes/hall.ts');
       hall ??= createHallPlace(shell, campus, () => void go(async () => campus, vi.hall.leaving));
-      const { look: mine, nickname: name } = store.save;
-      hall.play({ mode: 'singles', practice: true, seed: Date.now() | 0, seats: [{ side: 0, player: 0, name, look: mine, control: 'human' }] });
+      hall.play(choice);
       return hall;
     }, vi.hall.entering);
 

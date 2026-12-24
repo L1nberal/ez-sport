@@ -13,7 +13,7 @@ export interface Stroke {
 export const HAND = -0.23;
 const UPPER = 0.25;
 /** Shoulder to the middle of the strings with a straight arm. */
-export const freeength = (racket: number) => UPPER - HAND + racket;
+export const armLength = (racket: number) => UPPER - HAND + racket;
 
 type V3 = readonly [number, number, number];
 /** The arm at one moment: where the upper arm points, and the side to which the elbow bends. */
@@ -90,7 +90,7 @@ export function swingArm({ bones }: Bones, stroke: Stroke | null, racket: number
   chest.rotation.y += Math.max(-0.7, Math.min(0.9, Math.atan2(at.x, Math.max(0.5, at.z)) * 0.5)) * body;
   if (height === 'high' && phase < 0) free.rotation.set(-2.3 * body, 0, 0.3);
 
-  const reach = freeength(racket);
+  const reach = armLength(racket);
   const measure = () => {
     root.updateMatrixWorld(true);
     // From the space of the feet into that of the chest.

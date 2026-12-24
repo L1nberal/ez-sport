@@ -57,6 +57,7 @@ if (isMainThread) {
   }
   const everything = [...found.values()].flat();
   console.log(`\nfastest run ${Math.max(...everything.map((o) => o.fastest)).toFixed(2)} m/s, highest jump ${Math.max(...everything.map((o) => o.highest)).toFixed(2)} m`);
+  if (mode === 'doubles') console.log(`partners closer than 0.8 m in ${((everything.reduce((s, o) => s + o.crowded, 0) / everything.length) * 100).toFixed(2)} % of rally ticks, two swings at once: ${everything.reduce((s, o) => s + o.clashes, 0)}`);
 } else {
   const all: Record<string, Skill> = { ...PEOPLE, ...BOT_LEVELS };
   parentPort!.on('message', ({ a, b, count, seed, mode }: Job) => parentPort!.postMessage(playMatches(all[a]!, all[b]!, count, seed, mode)));

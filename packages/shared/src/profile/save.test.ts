@@ -39,3 +39,9 @@ test('later versions and nonsense are not read', () => {
     expect(isNewerSave(value)).toBe(false);
   }
 });
+
+test('a save from before the matches keeps everything and has not seen the guide', () => {
+  const { guided: _, matchMode: _m, matchLevel: _l, snacks: _s, ...old } = save;
+  expect(parseSave(old, Math.random)).toEqual({ ...save, guided: false, matchMode: 'singles', matchLevel: 'easy' });
+  expect(parseSave({ ...save, matchMode: 'triples', matchLevel: 9 }, Math.random)).toMatchObject({ matchMode: 'singles', matchLevel: 'easy', coins: 120 });
+});

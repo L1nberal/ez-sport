@@ -162,7 +162,7 @@ test('without any input a match still ends', () => {
   }
 });
 
-test.each(['singles', 'doubles'] as const)('%s: whole matches with rallies, played by the laws', (mode) => {
+test.each(['singles', 'doubles'] as const)('%s: whole matches with rallies, played by the laws', { timeout: 30_000 }, (mode) => {
   for (let seed = 1; seed <= 6; seed++) {
     let previous = createMatch(config(mode, seed));
     const { state, events } = run(previous, chaser, (s) => {

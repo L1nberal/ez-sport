@@ -35,6 +35,7 @@ const STANDING: ChibiMotion = { speed: 0, height: 0, verticalSpeed: 0, grounded:
 const NOTICE_DISTANCE = 6.5;
 
 export interface Person {
+  readonly id: string;
   readonly chibi: Chibi;
   readonly tag: NameTag;
   readonly x: number;
@@ -73,18 +74,18 @@ export function buildCampus(quality: Quality): Campus {
   moving.push(river.animate);
 
   const people: Person[] = [];
-  const place = (name: string, look: Look, x: number, z: number, facing: number) => {
+  const place = (id: string, name: string, look: Look, x: number, z: number, facing: number) => {
     const chibi = createChibi(look);
     const tag = createNameTag(name, 'npc');
     chibi.group.add(tag.sprite);
     chibi.group.position.set(x, 0, z);
     chibi.group.rotation.y = facing;
     group.add(chibi.group);
-    people.push({ chibi, tag, x, z, facing });
+    people.push({ id, chibi, tag, x, z, facing });
   };
   // Lobby players face the way into the plaza; sellers stand behind their carts.
-  for (const n of CAMPUS.npcs) place(n.name, LOBBY_LOOKS[n.id], n.x, n.z, Math.atan2(CAMPUS.spawn.x - n.x, CAMPUS.spawn.z - n.z));
-  for (const s of CAMPUS.stalls) place(vi.sellers[s.id], SELLER_LOOKS[s.id], s.x, s.z - 1.4, 0);
+  for (const n of CAMPUS.npcs) place(n.id, n.name, LOBBY_LOOKS[n.id], n.x, n.z, Math.atan2(CAMPUS.spawn.x - n.x, CAMPUS.spawn.z - n.z));
+  for (const s of CAMPUS.stalls) place(s.id, vi.sellers[s.id], SELLER_LOOKS[s.id], s.x, s.z - 1.4, 0);
 
   // When the world is plain, only the player casts a shadow.
   const casting: Object3D[] = [];

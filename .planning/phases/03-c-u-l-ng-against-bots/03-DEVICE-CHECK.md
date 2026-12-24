@@ -1,0 +1,35 @@
+# Device Check: Phase 3
+
+Nothing below has been tried by a person yet. A row stays "untested" until somebody did it.
+
+## On the computer
+Run `npm run dev`, open the address it prints, walk to the badminton hall in the north and press F.
+
+| Check | Result |
+|---|---|
+| The guide of the first match is clear | untested |
+| One match against Dễ: a newcomer can win | untested |
+| One match against Vừa | untested |
+| One match against Khó: a real challenge | untested |
+| One doubles match: the partner behaves | untested |
+| Practice court | untested |
+| Buy fish balls and iced tea with the coins | untested |
+
+## On a phone (postponed by the owner)
+On a trusted Wi-Fi: `npm run dev:lan`, open the network address with `/?debug=1` at the end. Stop the server afterwards.
+
+| Check | iPhone | Android |
+|---|---|---|
+| One whole match with the touch buttons | untested | untested |
+| Fps, slowest frame, detail level in singles | untested | untested |
+| Fps, slowest frame, detail level in doubles | untested | untested |
+
+## Questions for the owner
+| Question | Answer |
+|---|---|
+| Does hitting feel good? | |
+| Is Dễ easy enough and Khó hard enough? | |
+| Does the partner behave? | |
+| Is it fancy and smooth enough? | |
+| Is a match too long? Two equal players need about 14 to 19 minutes | |
+| Are sounds wanted (hits, calls)? They can be made in code without downloads | |

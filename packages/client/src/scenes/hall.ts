@@ -1,5 +1,7 @@
 import {
-  createLocalSession,
+  type Bot,
+  BOT_LEVELS,
+  createBot,
   type End,
   type MatchConfig,
   type MatchEvent,
@@ -14,20 +16,28 @@ import {
   SWING_TICKS,
   TICK,
   contactOf,
+  isGamePoint,
+  RULES_3X15,
   type Shuttle,
 } from '@racket/shared';
-import { Color, PerspectiveCamera, PMREMGenerator, Scene, type Texture, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { Color, PerspectiveCamera, PMREMGenerator, Scene, Vector3, type Texture, type WebGLRenderer, type WebGLRenderTarget } from 'three';
 import { COURT_LENS, CourtCamera } from '../engine/courtCamera.ts';
 import { buildHall } from '../hall/buildHall.ts';
 import { cityTarget } from '../hall/cityWindow.ts';
+import { createCourtMarks } from '../hall/courtMarks.ts';
+import { createEffects } from '../hall/effects.ts';
 import { createFeeder } from '../hall/feeder.ts';
 import { createShuttleView } from '../hall/shuttleView.ts';
+import { vi } from '../i18n/vi.ts';
+import { el } from '../ui/dom.ts';
+import type { Choice } from '../hall/roster.ts';
 import { createMatchControls } from '../input/matchControls.ts';
-import { createHallBar } from '../ui/hallBar.ts';
 import { type Chibi, createChibi } from '../world/chibi/index.ts';
 import type { Stroke } from '../world/chibi/swing.ts';
+import { SHIRTS } from '../world/chibi/colors.ts';
 import { createNameTag, type NameTag } from '../world/nameTag.ts';
 import { setLampLevel } from '../world/stage.ts';
+import { createMatchFlow } from './matchFlow.ts';
 import { mix, mixAngle } from './mix.ts';
 import type { Place, Shell } from './place.ts';
 
@@ -41,15 +51,21 @@ export interface City {
 
 export interface HallPlace extends Place {
   /** Chooses what is played next. Before `enter`. */
-  play(config: MatchConfig): void;
+  play(choice: Choice | 'practice'): void;
   readonly state: MatchState;
+  /** For tests: a bot plays for the person; and the match runs on to the next point. */
+  autoplay(on: boolean): void;
+  nextPoint(): void;
 }
 
 /** A player as drawn: the body, and the stroke it is in. */
 interface Figure {
   readonly chibi: Chibi;
   readonly tag: NameTag;
+  readonly side: number;
   facing: number;
+  /** Seconds of joy (or, below zero, of disappointment) after a point. */
+  mood: number;
   /** The last hit, seen from the feet at that moment. */
   hit: { readonly tick: number; readonly at: Spot } | null;
   /** Where the racket will meet the shuttle, worked out again each tick. */
@@ -58,6 +74,7 @@ interface Figure {
 
 const LIGHT = { exposure: 1.02, bloom: 0.14 };
 const LAMPS = 0.25;
+const JOY = 1.2;
 /** A swing that meets nothing passes here after this time. */
 const AIR = { ticks: 9, at: { x: -0.35, y: 2.25, z: 0.55 } };
 
@@ -78,20 +95,40 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
   const hall = buildHall(quality);
   const shuttleView = createShuttleView();
   const feeder = createFeeder();
-  scene.add(hall.group, shuttleView.group, feeder.group);
+  const marks = createCourtMarks();
+  const effects = createEffects(calm);
+  const bubble = el('div', 'bubble', el('span', 'bubble-text', vi.match.mine));
+  ui.prepend(bubble);
+  const above = new Vector3();
+  scene.add(hall.group, shuttleView.group, feeder.group, marks.group, effects.group);
   const pictures = [cityTarget(quality.name === 'high' ? 1536 : 1024), cityTarget(quality.name === 'high' ? 1536 : 1024)] as const;
 
   const controls = createMatchControls(stage, ui, keys, touch);
-  const bar = createHallBar(ui, leave);
+  const flow = createMatchFlow(
+    shell,
+    (next) => run(next),
+    () => {
+      session?.settle();
+      keys.release();
+      touch.release();
+      controls.enabled = false;
+      controls.enabled = active && !shell.isBlocked;
+    },
+    leave,
+  );
 
   let active = false;
   window.addEventListener('keydown', (event) => {
-    if (event.code === 'Escape' && active && !shell.isBlocked) leave();
+    if (!active || event.repeat || shell.isBlocked || document.querySelector('dialog[open]')) return;
+    if (event.code !== 'Escape' && event.code !== 'KeyP') return;
+    event.preventDefault(); // or the same press would close the panel again
+    flow.escape();
   });
 
   let session: MatchSession | null = null;
+  let automatic = false;
+  let robot: Bot | null = null;
   let before: MatchState;
-  let config: MatchConfig | null = null;
   let figures: Figure[] = [];
   /** Bodies are used again in every match. */
   const cast: { readonly chibi: Chibi; readonly tag: NameTag }[] = [];
@@ -101,14 +138,19 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
   let time = 0;
   /** The seat of the person at this device. */
   let me = 0;
+  /** How dark the room is around the court. */
+  let tension = 0;
   let landing: { x: number; z: number } | null = null;
+  /** Who called for the shuttle, and for how much longer it is shown. */
+  let caller = -1;
+  let calling = 0;
 
   const endOf = (state: MatchState, seat: number): End => state.score.ends[state.config.seats[seat]!.side];
   const toNet = (end: End) => (end === 1 ? Math.PI : 0);
 
-  const people = () => {
+  const people = (config: MatchConfig) => {
     for (const f of cast) f.chibi.group.visible = false;
-    figures = config!.seats.map((seat, i): Figure => {
+    figures = config.seats.map((seat, i): Figure => {
       let actor = cast[i];
       if (!actor) {
         const chibi = createChibi(seat.look);
@@ -124,7 +166,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
       if (i === me) chibi.group.remove(tag.sprite);
       else chibi.group.add(tag.sprite);
       chibi.group.visible = true;
-      return { chibi, tag, facing: 0, hit: null, meet: null };
+      return { chibi, tag, side: seat.side, facing: 0, mood: 0, hit: null, meet: null };
     });
   };
 
@@ -156,6 +198,8 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
         figure.hit = { tick: state.tick, at: fromFeet(event.at, state.bodies[event.seat]!.move, figure.facing) };
         figure.meet = null;
         if (event.type === 'hit' && event.kind === 'smash') camera.push(event.speed / 60);
+        const power = event.type === 'hit' ? Math.min(1, event.quality * 0.5 + (event.kind === 'smash' ? 0.5 : 0)) : 0.2;
+        effects.hit(event.at, power);
       }
       if (event.type === 'net') hall.net.hit(event.at.x, event.at.y, Math.hypot(before.shuttle.vx, before.shuttle.vz));
       if (event.type === 'feed') {
@@ -163,18 +207,35 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
         shuttleView.jump();
       }
       if (event.type === 'feed' || event.type === 'hit' || event.type === 'serve') landing = predictFlight(state.shuttle).landing;
-      if (event.type === 'floor') landing = null;
+      if (event.type === 'floor') {
+        landing = null;
+        if (state.last?.kind === 'smash') effects.land(event.x, event.z);
+      }
+      if ((event.type === 'point' || event.type === 'over') && !state.config.practice) {
+        const winner = figures.find((f) => f.side === event.winner)!;
+        const { shirt } = SHIRTS[state.config.seats[figures.indexOf(winner)]!.look.shirt];
+        effects.cheer(before.score.ends[event.winner] * 3.4, shirt, event.type === 'over');
+        for (const f of figures) {
+          f.mood = f.side === event.winner ? JOY : -JOY;
+          if (f.mood > 0) f.chibi.cheer();
+        }
+      }
     }
   };
 
   const step = () => {
-    if (!session) return;
+    if (!session || flow.halted) return;
     before = session.state;
-    const input: MatchInput = shell.isBlocked ? NO_INPUT : controls.sample(endOf(before, me));
+    const input: MatchInput = robot ? robot.decide(before) : shell.isBlocked ? NO_INPUT : controls.sample(endOf(before, me));
     session.input(me, input);
     const events = session.advance();
     const { state } = session;
     listen(events, state);
+    if (session.helper >= 0 && session.helper !== caller) calling = 0.9;
+    caller = session.helper;
+    flow.heard(events, state);
+    // The answer may have put another match on the court.
+    if (session.state !== state) return;
     figures.forEach((figure, seat) => {
       figure.meet = meeting(state, seat);
     });
@@ -189,6 +250,9 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
 
   const draw = (alpha: number, dt: number) => {
     if (!session) return;
+    flow.tick(dt);
+    // While the match stands still so does the picture.
+    if (flow.halted) [alpha, dt] = [1, 0];
     time += dt;
     const { state } = session;
     const now = state.tick - 1 + alpha;
@@ -208,11 +272,17 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
       // While the racket is on its way the body stays as it was measured.
       if (!stroke || Math.abs(stroke.phase) > 0.2 || stroke.phase < -0.05) figure.facing = mixAngle(old, wanted, 1 - Math.exp(-12 * dt));
       const { chibi } = figure;
+      const over = state.phase === 'over' && state.score.winner !== null;
+      if (over) figure.mood = state.score.winner === figure.side ? 1 : -1;
+      else figure.mood = Math.sign(figure.mood) * Math.max(0, Math.abs(figure.mood) - dt);
+      chibi.bow(figure.mood < 0);
+      // One hop for a point, and no end of them for a match.
+      const hop = calm || figure.mood <= 0 ? 0 : over ? Math.abs(Math.sin(time * 6 + seat)) * 0.4 : Math.sin(Math.max(0, Math.min(1, (JOY - figure.mood - 0.15) / 0.45)) * Math.PI) * 0.38;
       chibi.group.position.set(x, 0, z);
       chibi.group.rotation.y = figure.facing;
       const ball = fromFeet(state.shuttle, { x, y, z }, figure.facing);
       chibi.lookTowards(Math.max(-0.9, Math.min(0.9, Math.atan2(ball.x, Math.max(0.3, ball.z)))));
-      chibi.update({ speed: speed * 1.25, height: y, verticalSpeed: b.vy, grounded: b.grounded, turning: 0 }, dt, stroke);
+      chibi.update({ speed: speed * 1.25, height: y + hop, verticalSpeed: b.vy, grounded: b.grounded, turning: 0 }, dt, stroke);
     });
 
     const [a, b] = [before.shuttle, state.shuttle];
@@ -221,18 +291,50 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
     const flying = { ...b, x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), z: mix(a.z, b.z, t) };
     const pace = Math.hypot(b.vx, b.vy, b.vz);
     shuttleView.update(flying, state.phase === 'rally' ? Math.min(1, Math.max(0, (pace - 14) / 26)) : 0, dt);
-    const own = state.config.seats[me]!.side;
-    const mine = landing && state.phase === 'rally' && state.last && state.last.side !== own && landing.z * endOf(state, me) > 0;
-    shuttleView.aim(mine ? landing : null, time);
+    const side = state.config.seats[me]!.side;
+    const mine = landing && state.phase === 'rally' && state.last && state.last.side !== side && landing.z * endOf(state, me) > 0;
+    shuttleView.aim(flow.goal ?? (mine ? landing : null), time);
     hall.net.animate(dt);
     feeder.animate(time, dt);
+    const tense = !state.config.practice && state.phase !== 'over' && isGamePoint(state.score, state.config.rules ?? RULES_3X15);
+    tension += ((tense ? 1 : 0) - tension) * (1 - Math.exp(-2.5 * dt));
+    hall.setTension(tension);
 
     const body = state.bodies[me]!.move;
     camera.update(body.x, flying.y, body.z >= 0 ? 1 : -1, dt);
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
     lens.updateMatrixWorld();
+    effects.animate(dt, lens.position);
+    const own = figures[me]!.chibi.group.position;
+    marks.show(state.config.mode === 'doubles' ? own : null, state.phase === 'serve' && !state.config.practice ? state : null, time);
+    calling -= dt;
+    if (calling > 0 && caller >= 0) {
+      const from = figures[caller]!.chibi;
+      above.copy(from.group.position).setY(from.top + 0.55).project(lens);
+      bubble.style.transform = `translate(${((above.x + 1) / 2) * shell.viewport.width}px, ${((1 - above.y) / 2) * shell.viewport.height}px)`;
+    }
+    bubble.classList.toggle('is-open', calling > 0 && caller >= 0);
     for (const f of figures) f.tag.update(lens, shell.viewport.height, f.chibi.top, 0, LIGHT.exposure);
+  };
+
+  /** Puts a session on the court: everybody stands where it says. */
+  const run = (next: MatchSession) => {
+    const same = session !== null && session.state.config.seats.length === next.state.config.seats.length;
+    session = next;
+    before = next.state;
+    const { config } = before;
+    me = Math.max(0, config.seats.findIndex((s) => s.control === 'human'));
+    robot = automatic ? createBot(BOT_LEVELS.medium, me, config.seed) : null;
+    people(config);
+    figures.forEach((f, i) => (f.facing = toNet(endOf(before, i))));
+    if (!same) camera.snapTo(endOf(before, me));
+    feeder.group.visible = config.practice === true;
+    landing = before.last ? predictFlight(before.shuttle).landing : null;
+    shuttleView.jump();
+    effects.clear();
+    tension = 0;
+    draw(1, 0);
   };
 
   const reflect = (made: WebGLRenderer) => {
@@ -264,34 +366,37 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
       taken = city.mood;
     },
     setDetail: hall.setDetail,
-    play(next) {
-      config = next;
-      me = Math.max(0, next.seats.findIndex((s) => s.control === 'human'));
-      session = createLocalSession(next);
-      before = session.state;
-      people();
-      figures.forEach((f, i) => (f.facing = toNet(endOf(before, i))));
-      camera.snapTo(endOf(before, me));
-      feeder.group.visible = next.practice === true;
-      landing = null;
-      shuttleView.jump();
-      draw(1, 0);
+    play(choice) {
+      session = null; // the camera starts behind the player
+      flow.begin(choice);
+    },
+    autoplay(on) {
+      automatic = on;
+      robot = on && session ? createBot(BOT_LEVELS.medium, me, session.state.config.seed) : null;
+    },
+    nextPoint() {
+      if (!session) return;
+      const { score } = session.state;
+      for (let i = 0; i < 40_000 && !flow.halted && session.state.score === score && session.state.phase !== 'over'; i++) step();
     },
     enter() {
       active = true;
       setLampLevel(LAMPS);
+      if (flow.idle) flow.begin('practice');
       controls.enabled = true;
-      bar.show();
     },
     leave() {
       active = false;
       controls.enabled = false;
-      bar.hide();
+      calling = 0;
+      bubble.classList.remove('is-open');
+      flow.stop();
     },
     step,
     draw,
     blocked(on) {
       controls.enabled = !on;
+      flow.covered(on);
     },
     get state() {
       return session!.state;

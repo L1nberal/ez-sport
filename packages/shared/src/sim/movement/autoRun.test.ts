@@ -1,15 +1,16 @@
 import { expect, test } from 'vitest';
 import { CAMPUS } from '../../campus/layout.ts';
+import { abilityWith } from '../../campus/snacks.ts';
 import { TICK } from '../fixedLoop.ts';
 import { AutoRun, type AutoRunStatus } from './autoRun.ts';
 import { clearance } from './collision.ts';
-import { createPlayer, stepPlayer, type MoveInput, type PlayerState } from './movement.ts';
+import { CAMPUS_ABILITY, createPlayer, stepPlayer, type MoveInput, type PlayerState } from './movement.ts';
 import { NavGrid } from './pathfinding.ts';
 
 const nav = new NavGrid(CAMPUS, CAMPUS.player.radius);
 const still: MoveInput = { moveX: 0, moveZ: 0, jump: false };
 
-function go(from: { x: number; z: number }, target: { x: number; z: number }, each?: (p: PlayerState) => void) {
+function go(from: { x: number; z: number }, target: { x: number; z: number }, each?: (p: PlayerState) => void, ability = CAMPUS_ABILITY) {
   const run = new AutoRun(nav);
   let p = createPlayer(from.x, from.z);
   let status: AutoRunStatus = 'running';
@@ -18,7 +19,7 @@ function go(from: { x: number; z: number }, target: { x: number; z: number }, ea
   while (status === 'running' && seconds < 30) {
     const out = run.update(p, still, TICK);
     status = out.status;
-    p = stepPlayer(p, { moveX: out.moveX, moveZ: out.moveZ, jump: false }, CAMPUS, TICK);
+    p = stepPlayer(p, { moveX: out.moveX, moveZ: out.moveZ, jump: false }, CAMPUS, TICK, ability);
     each?.(p);
     seconds += TICK;
   }
@@ -34,6 +35,20 @@ test.each(pairs)('runs from %s to %s', (_a, _b, from, to) => {
   const { p, status } = go(from, to);
   expect(status).toBe('arrived');
   expect(Math.hypot(p.x - to.x, p.z - to.z)).toBeLessThan(0.6);
+});
+
+test('with fish balls every run still arrives, and nobody ends up in a solid', () => {
+  const fast = abilityWith({ fishball: 1, drinks: 0 });
+  let top = 0;
+  for (const [a, b, from, to] of pairs) {
+    const { p, status } = go(from, to, (q) => {
+      top = Math.max(top, Math.hypot(q.vx, q.vz));
+      expect(clearance(q.x, q.z, CAMPUS)).toBeGreaterThan(CAMPUS.player.radius - 0.001);
+    }, fast);
+    expect(status, `${a} to ${b}`).toBe('arrived');
+    expect(Math.hypot(p.x - to.x, p.z - to.z)).toBeLessThan(0.8);
+  }
+  expect(top).toBeCloseTo(12.42, 1);
 });
 
 test('the run north never touches the fountain', () => {

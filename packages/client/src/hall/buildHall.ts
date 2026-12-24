@@ -5,9 +5,9 @@ import { PALETTE } from '../world/palette.ts';
 import { createSign } from '../world/signs.ts';
 import { ball, box, rod, Shapes } from '../world/stage.ts';
 import { buildCityWindow, type CityWindow } from './cityWindow.ts';
+import { HALL } from './size.ts';
 import { buildFloor, buildNet, type Net } from './court.ts';
 
-export const HALL = { width: 25, length: 39, height: 10.5 } as const;
 const SILL = 0.9;
 
 export interface Hall {
@@ -16,6 +16,8 @@ export interface Hall {
   /** Seen from the end at +z, and from the other. */
   readonly windows: readonly [far: CityWindow, near: CityWindow];
   readonly sun: DirectionalLight;
+  /** 1 at game point: the room steps back and the court stays bright. */
+  setTension(level: number): void;
   setDetail(detail: { readonly sparse: boolean; readonly plain: boolean }): void;
 }
 
@@ -117,7 +119,8 @@ export function buildHall(quality: Quality): Hall {
   sun.shadow.normalBias = 0.04;
   sun.shadow.intensity = 0.62;
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -11, near: 2, far: 24 });
-  group.add(new HemisphereLight(0xfff6e6, 0xb8a27c, 1.75), sun, sun.target);
+  const air = new HemisphereLight(0xfff6e6, 0xb8a27c, 1.75);
+  group.add(air, sun, sun.target);
 
   const casting: Object3D[] = [];
   things.traverse((o) => void (o.castShadow && casting.push(o)));
@@ -126,6 +129,10 @@ export function buildHall(quality: Quality): Hall {
     net,
     windows,
     sun,
+    setTension(level) {
+      air.intensity = 1.75 - 0.6 * level;
+      sun.intensity = 2.1 + 0.35 * level;
+    },
     setDetail({ sparse, plain }) {
       signs.visible = !plain;
       for (const o of casting) o.castShadow = !sparse;

@@ -1,15 +1,4 @@
-import {
-  AutoRun,
-  CAMPUS,
-  createPlayer,
-  type MoodId,
-  type MoveInput,
-  NavGrid,
-  type PlayerState,
-  stepPlayer,
-  TICK,
-  type Zone,
-} from '@racket/shared';
+import { abilityWith, AutoRun, buySnack, CAMPUS, createPlayer, type MoodId, type MoveInput, NavGrid, passTime, type PlayerState, type Snacks, stepPlayer, TICK, type Zone } from '@racket/shared';
 import { PerspectiveCamera, Scene } from 'three';
 import { createColliderOutlines } from '../engine/colliderOutlines.ts';
 import { type Blocker, FollowCamera } from '../engine/followCamera.ts';
@@ -19,6 +8,8 @@ import { isTyping } from '../input/keyboardMouse.ts';
 import { vi } from '../i18n/vi.ts';
 import { createHud } from '../ui/hud.ts';
 import { createCreditsPanel } from '../ui/creditsPanel.ts';
+import { createStallPanel } from '../ui/stallPanel.ts';
+import { createSnackEffects } from '../world/snackEffects.ts';
 import { createInfoPanel } from '../ui/infoPanel.ts';
 import { createMinimap } from '../ui/minimap.ts';
 import { createMenuButton } from '../ui/menuButton.ts';
@@ -50,6 +41,10 @@ const PHOTOS = {
   plaza: [[0, 7.5, -18], [0, 6, 40]],
 } as const;
 
+/** How often the time left of a snack is written down, and how far apart the puffs are. */
+const KEEP_SECONDS = 5;
+const PUFF_METRES = 0.75;
+
 export interface CampusPlace extends Place, City {
   readonly player: PlayerState;
   readonly yaw: number;
@@ -59,6 +54,9 @@ export interface CampusPlace extends Place, City {
   /** For browser tests: puts the player somewhere. */
   place(x: number, z: number, yaw: number, towards?: boolean): void;
   setTime(seconds: number): void;
+  readonly snacks: Snacks;
+  /** The snacks wear off this much at once. */
+  digest(seconds: number): void;
   readonly blinking: boolean;
   /** Name tags that are close enough to be drawn. */
   readonly tags: number;
@@ -69,7 +67,7 @@ export interface CampusPlace extends Place, City {
 }
 
 /** The campus: walking about, the places in it, and the player's own things. */
-export function createCampusPlace(shell: Shell, practise: () => void): CampusPlace {
+export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPlace {
   const { ui, quality, store, viewport, toast, keys, touch, block } = shell;
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
@@ -157,14 +155,48 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     if (save.nickname !== before.nickname) tag.setText(save.nickname);
     if (save.mood !== before.mood) setMood(save.mood);
     hud.show(save.nickname, save.look, save.coins);
+    if (save.snacks !== before.snacks) hud.snacks.show((snacks = save.snacks));
+    stall.refresh();
     studio.refresh();
     if (save.welcomed) welcome.close();
     else if (welcome.isOpen) welcome.show(save.nickname);
   });
+  let snacks = store.save.snacks;
+  /** Seconds since the time left was written down. */
+  let unsaved = 0;
+  const keepSnacks = () => {
+    if (unsaved === 0) return;
+    unsaved = 0;
+    store.update({ snacks });
+  };
+  const effects = createSnackEffects();
+  scene.add(effects.group);
+  hud.snacks.show(snacks);
+  const stall = createStallPanel(
+    ui,
+    () => store.save,
+    (id) => {
+      const bought = buySnack({ coins: store.save.coins, snacks }, id);
+      if (bought === 'poor') return;
+      unsaved = 0;
+      store.update(bought);
+      campus.people.find((p) => p.id === id)?.chibi.gesture('wave');
+      avatar.gesture('eat');
+      avatar.cheer();
+      toast.show(vi.stalls.eaten[id]);
+    },
+    () => {
+      const arena = CAMPUS.zones.find((z) => z.id === 'badminton')!;
+      onRunTo(arena.x, arena.z);
+    },
+    (open) => block('panel', open),
+  );
   const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
     if (!zone || shell.isBlocked) return;
-    panel.open(zone, zone.id === 'badminton' ? { label: vi.hall.practice, run: practise } : undefined);
+    if (zone.id === 'badminton') openLobby();
+    else if (zone.id === 'fishball' || zone.id === 'drinks') stall.open(zone.id);
+    else panel.open(zone);
   };
   const prompt = createZonePrompt(ui, openPanel);
   window.addEventListener('keydown', (event) => {
@@ -175,6 +207,7 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
   });
 
   let movedFor = 0;
+  let ran = 0;
   /** The automatic run steers, unless the player does. */
   const steer = (manual: MoveInput): MoveInput => {
     if (!autoRun.active) return manual;
@@ -191,7 +224,22 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     hop = false;
     const move = cameraRelative(right, forward, camera.yaw);
     previous = current;
-    current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK);
+    current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK, abilityWith(snacks));
+    if (!shell.isBlocked) {
+      const left = passTime(snacks, TICK);
+      if (left !== snacks) {
+        snacks = left;
+        unsaved += TICK;
+        hud.snacks.show(snacks);
+        if (unsaved > KEEP_SECONDS || (left.fishball === 0 && left.drinks === 0)) keepSnacks();
+      }
+    }
+    if (snacks.drinks > 0 && previous.grounded && !current.grounded) effects.splash(current.x, current.z);
+    ran += Math.hypot(current.x - previous.x, current.z - previous.z);
+    if (snacks.fishball > 0 && current.grounded && ran > PUFF_METRES) {
+      ran = 0;
+      effects.puff(current.x, current.z);
+    }
     if (studio.isOpen) current = { ...current, facing: mixAngle(current.facing, Math.atan2(Math.sin(pose), Math.cos(pose)), 1 - Math.exp(-14 * TICK)) };
     if (right !== 0 || forward !== 0) movedFor += TICK;
     if (movedFor > HINT_SECONDS) hud.hideHints();
@@ -244,6 +292,7 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     for (const person of campus.people) {
       person.tag.update(lens, viewport.height, person.chibi.top, Math.hypot(person.x - shown.x, person.z - shown.z), daylight.exposure);
     }
+    effects.animate(dt);
     marker.update(autoRun.path.at(-1), time);
     minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path }, time);
     labels.update(lens, zone, dt);
@@ -303,6 +352,7 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     },
     leave() {
       active = false;
+      keepSnacks();
       prompt.show(null);
       zone = null;
       touch.interact = null;
@@ -312,7 +362,9 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     drag: (dx, dy) => camera.drag(dx, dy),
     dragEnd: () => camera.dragEnd(),
     blocked: (on) => {
-      if (on) autoRun.cancel();
+      if (!on) return;
+      autoRun.cancel();
+      keepSnacks();
     },
     get player() {
       return current;
@@ -334,6 +386,14 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
       camera.snapTo(current, yaw);
     },
     setTime: (seconds) => (time = seconds),
+    get snacks() {
+      return snacks;
+    },
+    digest(seconds) {
+      snacks = passTime(snacks, seconds);
+      unsaved = 1;
+      keepSnacks();
+    },
     get blinking() {
       return avatar.blinking;
     },
@@ -344,6 +404,7 @@ export function createCampusPlace(shell: Shell, practise: () => void): CampusPla
     loadModels: campus.loadModels,
     closePanels() {
       panel.close();
+      stall.close();
       credits.close();
       saveCode.close();
     },

@@ -72,6 +72,10 @@ export function awardRally(score: Score, winner: Side, rules: RuleSet): Score {
   };
 }
 
+/** Whether the next rally can end the game. */
+export const isGamePoint = (score: Score, rules: RuleSet): boolean =>
+  score.winner === null && ([0, 1] as const).some((side) => awardRally(score, side, rules).history.length > score.history.length);
+
 const courtOf = (score: Score): CourtSide => (score.points[score.serving] % 2 === 0 ? 'right' : 'left');
 
 function playerIn(score: Score, side: Side, court: CourtSide): Turn {
