@@ -9,7 +9,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Foundation
 
-- [ ] **FND-01**: The game runs from a modular project (client, server, shared simulation) with a one-command dev server and production build
+- [x] **FND-01**: The game runs from a modular project (client, server, shared simulation) with a one-command dev server and production build
 - [ ] **FND-02**: Game speed is identical on 60 Hz and 120 Hz displays, and does not jump after the tab is backgrounded
 - [ ] **FND-03**: Every third-party 3D asset has a recorded licence, and a credits screen lists them
 - [ ] **FND-04**: The whole interface is in Vietnamese
@@ -136,7 +136,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| FND-01 | Phase 1 | Pending |
+| FND-01 | Phase 1 | Complete |
 | FND-02 | Phase 1 | Pending |
 | FND-03 | Phase 2 | Pending |
 | FND-04 | Phase 1 | Pending |
