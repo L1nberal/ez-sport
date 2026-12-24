@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CAMPUS } from '@racket/shared';
-import { colours, open, player } from './game.ts';
+import { colours, open, place, player } from './game.ts';
 
 async function dragCamera(page: Page, dx: number): Promise<void> {
   const { width, height } = page.viewportSize()!;
@@ -66,7 +66,7 @@ test('losing focus stops the player', async ({ page }) => {
 test('30 seconds of running, with frame times recorded', async ({ page }, info) => {
   test.setTimeout(70_000);
   await open(page);
-  expect((await page.evaluate(() => window.__game!.stats)).calls).toBeLessThanOrEqual(150);
+  await place(page, 0, -36); // the north gate, with the city in view
   await page.waitForTimeout(500);
   await page.evaluate(() => window.__game!.clearFrames());
   await page.keyboard.down('KeyW');

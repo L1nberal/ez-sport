@@ -1,25 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 import { MOOD_IDS } from '@racket/shared';
 import { vi } from '../packages/client/src/i18n/vi.ts';
-import { colours, open } from './game.ts';
+import { average, colours, open } from './game.ts';
 
-/** Average colour of the picture, 0 to 255 for red, green and blue. */
-const average = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<number[]>((resolve) => {
-        requestAnimationFrame(() => {
-          const small = document.createElement('canvas');
-          small.width = small.height = 16;
-          const ctx = small.getContext('2d')!;
-          ctx.drawImage(document.querySelector<HTMLCanvasElement>('#game')!, 0, 0, 16, 16);
-          const { data } = ctx.getImageData(0, 0, 16, 16);
-          const sum = [0, 0, 0];
-          for (let i = 0; i < data.length; i++) if (i % 4 < 3) sum[i % 4]! += data[i]! / 256;
-          resolve(sum);
-        });
-      }),
-  );
 const button = (page: Page) => page.locator('.mood-button');
 const named = (id: (typeof MOOD_IDS)[number]) => vi.mood.button[id];
 const FADED = 1900;
