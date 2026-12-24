@@ -79,6 +79,22 @@ export const vi = {
     ],
   },
   touch: { jump: 'Nhảy' },
+  shots: { clear: 'Phông', drop: 'Bỏ nhỏ', smash: 'Đập' },
+  hall: {
+    banner: { title: 'ĐÀ NẴNG CỐ LÊN!', subtitle: 'Racket Campus' },
+    practice: 'Sân tập',
+    entering: 'Đang vào nhà thi đấu…',
+    leaving: 'Đang về khuôn viên…',
+    failed: 'Chưa vào được nhà thi đấu. Bạn thử lại nhé.',
+    leave: 'Về khuôn viên',
+    hints: {
+      move: { key: 'WASD', action: 'Di chuyển và chọn hướng' },
+      clear: { key: 'J', action: 'Phông cầu' },
+      drop: { key: 'K', action: 'Bỏ nhỏ' },
+      smash: { key: 'L', action: 'Đập cầu' },
+      jump: { key: 'Dấu cách', action: 'Nhảy' },
+    },
+  },
   mood: {
     button: {
       day: 'Đổi thời gian trong ngày: đang là Ngày nắng',
@@ -99,7 +115,7 @@ export const vi = {
       name: 'Cầu lông',
       runTo: 'Chạy tới nhà thi đấu cầu lông',
       status: 'Đang hoàn thiện',
-      about: 'Sân gỗ, lưới mới và những pha đập cầu cháy sân đang được chuẩn bị. Đây sẽ là môn mở cửa đầu tiên!',
+      about: 'Sân tập đã mở: vào đánh cầu thoải mái nhé! Các trận đấu với máy sẽ có ngay sau đó.',
     },
     pickleball: {
       name: 'Pickleball',

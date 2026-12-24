@@ -1532,3 +1532,120 @@ kbd {
     bottom: auto;
   }
 }
+
+/* From one place to the other. */
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  background: linear-gradient(#0b7f63, #10b981 55%, #fde68a);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 350ms var(--ease-out),
+    visibility 350ms;
+}
+
+.curtain.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.curtain .loading-text {
+  color: #fff;
+}
+
+/* The hall has its own interface. */
+[data-place='hall'] #ui > .status-card,
+[data-place='hall'] #ui > .minimap,
+[data-place='hall'] #ui > .round-button,
+[data-place='hall'] #ui > .menu,
+[data-place='hall'] #ui > .hints,
+[data-place='hall'] #ui > .labels,
+[data-place='hall'] #ui > .prompt,
+[data-place='hall'] #ui > .welcome,
+[data-place='hall'] .touch-interact {
+  display: none;
+}
+
+[data-place='hall'] #stage {
+  cursor: default;
+}
+
+.hall-leave {
+  position: absolute;
+  top: var(--top);
+  left: var(--left);
+}
+
+.hall-hints {
+  left: 50%;
+}
+
+#ui .hall-hints.is-open {
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Shots under the right thumb: the smash is the largest, the others lie around it. */
+#ui .shot-buttons {
+  display: none;
+}
+
+[data-place='hall'][data-input='touch'] #ui .shot-buttons {
+  display: block;
+}
+
+.shot-button {
+  width: 66px;
+  height: 66px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.shot-smash {
+  right: calc(var(--right) + 8px);
+  bottom: calc(var(--bottom) + 6px);
+  width: 92px;
+  height: 92px;
+  background: rgb(239 68 68 / 0.9);
+  font-size: 19px;
+}
+
+.shot-clear {
+  right: calc(var(--right) + 112px);
+  bottom: calc(var(--bottom) + 2px);
+  background: rgb(14 116 144 / 0.92);
+}
+
+.shot-drop {
+  right: calc(var(--right) + 92px);
+  bottom: calc(var(--bottom) + 78px);
+  background: rgb(180 83 9 / 0.94);
+}
+
+[data-place='hall'] .touch-jump {
+  right: calc(var(--right) + 12px);
+  bottom: calc(var(--bottom) + 110px);
+  width: 64px;
+  height: 64px;
+}
+
+.panel-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.panel .panel-extra {
+  background: #047857;
+}

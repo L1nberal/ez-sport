@@ -19,7 +19,9 @@ import { HAIRS } from './colors.ts';
 import { drawFace } from './face.ts';
 import { HAIR_SHAPES } from './hair.ts';
 import { type ChibiMotion, createMotion, pose } from './motion.ts';
+import { createRacket, RACKET_LENGTH } from '../../hall/racket.ts';
 import { createBones, JOINT_NAMES, JOINTS } from './skeleton.ts';
+import { HAND, type Stroke, swingArm } from './swing.ts';
 
 export type { ChibiMotion };
 
@@ -33,7 +35,10 @@ export interface Chibi {
   cheer(): void;
   /** Fewer triangles on slow devices. Only for people whose look stays the same. */
   setPlain(on: boolean): void;
-  update(motion: ChibiMotion, dt: number): void;
+  /** Only in a match. */
+  setRacket(on: boolean): void;
+  /** With a racket in hand `stroke` says what the arm does. */
+  update(motion: ChibiMotion, dt: number, stroke?: Stroke | null): void;
   /** Turns the head, in radians from straight ahead. */
   lookTowards(yaw: number): void;
 }
@@ -94,7 +99,8 @@ let created = 0;
 export function createChibi(first: Look): Chibi {
   const seed = created++;
   const group = new Group();
-  const { skeleton, bones, rest, setHairPivot } = createBones();
+  const figure = createBones();
+  const { skeleton, bones, rest, setHairPivot } = figure;
   const body = new SkinnedMesh(undefined, skinMaterial());
   body.name = 'chibi';
   body.castShadow = body.receiveShadow = true;
@@ -115,6 +121,7 @@ export function createChibi(first: Look): Chibi {
   const bodyKey = (l: Look) => `${l.hair} ${l.hairColor} ${l.shirt}`;
   const faceKey = (l: Look) => `${l.expression} ${l.hairColor}`;
   const motion = createMotion(seed);
+  let racket: Group | null = null;
   let blinking = false;
   /** In the background of a plain world. */
   let standing = false;
@@ -168,7 +175,15 @@ export function createChibi(first: Look): Chibi {
     lookTowards(yaw) {
       motion.look = yaw;
     },
-    update(now, dt) {
+    setRacket(on) {
+      if (on && !racket) {
+        racket = createRacket();
+        racket.position.y = HAND;
+        bones.elbowL.add(racket);
+      }
+      if (racket) racket.visible = on;
+    },
+    update(now, dt, stroke = null) {
       const { turns, lift, hips, tall } = pose(motion, now, dt);
       for (const joint of JOINT_NAMES) {
         const turn = turns[joint];
@@ -176,9 +191,10 @@ export function createChibi(first: Look): Chibi {
       }
       const [x, y, z] = rest('hips');
       bones.hips.position.set(x + hips[0], y + hips[1], z);
-      bones.root.position.y = height = lift;
+      bones.root.position.set(0, (height = lift), 0);
       const wide = 1 / Math.sqrt(tall);
       bones.root.scale.set(wide, tall, wide);
+      if (racket?.visible) swingArm(figure, stroke, RACKET_LENGTH, Math.sin(motion.stride) * motion.run);
 
       if (cheering > 0 && (cheering -= dt) <= 0) wear();
       untilBlink -= dt;

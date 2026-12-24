@@ -35,6 +35,7 @@ import { createNameTag } from '../world/nameTag.ts';
 import { createRunMarker } from '../world/runMarker.ts';
 import { playerAt, setWorldDetail, wallsOpen } from '../world/stage.ts';
 import { addDaylight } from '../world/sky.ts';
+import type { City } from './hall.ts';
 import { mix, mixAngle } from './mix.ts';
 import type { Place, Shell } from './place.ts';
 
@@ -43,7 +44,13 @@ const HINT_SECONDS = 4;
 /** The welcome card goes away after this much walking. */
 const WELCOME_SECONDS = 6;
 
-export interface CampusPlace extends Place {
+/** Where pictures for the windows of the hall are taken from, and what they show. */
+const PHOTOS = {
+  river: [[0, 7.5, -44], [0, 11, -110]],
+  plaza: [[0, 7.5, -18], [0, 6, 40]],
+} as const;
+
+export interface CampusPlace extends Place, City {
   readonly player: PlayerState;
   readonly yaw: number;
   readonly running: boolean;
@@ -62,7 +69,7 @@ export interface CampusPlace extends Place {
 }
 
 /** The campus: walking about, the places in it, and the player's own things. */
-export function createCampusPlace(shell: Shell): CampusPlace {
+export function createCampusPlace(shell: Shell, practise: () => void): CampusPlace {
   const { ui, quality, store, viewport, toast, keys, touch, block } = shell;
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
@@ -156,7 +163,8 @@ export function createCampusPlace(shell: Shell): CampusPlace {
   });
   const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
-    if (zone && !shell.isBlocked) panel.open(zone);
+    if (!zone || shell.isBlocked) return;
+    panel.open(zone, zone.id === 'badminton' ? { label: vi.hall.practice, run: practise } : undefined);
   };
   const prompt = createZonePrompt(ui, openPanel);
   window.addEventListener('keydown', (event) => {
@@ -262,8 +270,43 @@ export function createCampusPlace(shell: Shell): CampusPlace {
       else daylight.swapShadows(() => setWorldDetail(now));
       shownPlain = now.plain;
     },
-    enter: () => (active = true),
-    leave: () => (active = false),
+    get exposure() {
+      return daylight.exposure;
+    },
+    async photograph(renderer, to, target) {
+      daylight.refresh();
+      const hidden = [avatar.group, marker.group].filter((o) => o.visible);
+      for (const o of hidden) o.visible = false;
+      const eye = new PerspectiveCamera(40, target.width / target.height, 0.5, 700);
+      const [from, look] = PHOTOS[to];
+      eye.position.set(from[0], from[1], from[2]);
+      eye.lookAt(look[0], look[1], look[2]);
+      eye.updateMatrixWorld();
+      daylight.follow(from[0], from[2]);
+      wallsOpen.value = 0;
+      playerAt.value.set(0, -100, 0);
+      const old = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      try {
+        // Shaders for a picture may differ from those for the screen.
+        await renderer.compileAsync(scene, eye);
+        renderer.setRenderTarget(target);
+        renderer.render(scene, eye);
+      } finally {
+        renderer.setRenderTarget(old);
+        for (const o of hidden) o.visible = true;
+      }
+    },
+    enter() {
+      active = true;
+      daylight.refresh();
+    },
+    leave() {
+      active = false;
+      prompt.show(null);
+      zone = null;
+      touch.interact = null;
+    },
     step,
     draw,
     drag: (dx, dy) => camera.drag(dx, dy),

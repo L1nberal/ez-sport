@@ -190,6 +190,8 @@ export interface Daylight {
   readonly bloom: number;
   /** Fades to another time of day. */
   setMood(id: MoodId): void;
+  /** The light again as it should be, after another place had its own. */
+  refresh(): void;
   /** Keeps the shadowed area around the player. */
   follow(x: number, z: number): void;
   /** Fades the sun shadows out, runs `change`, and fades them in again. */
@@ -269,6 +271,7 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
     get bloom() {
       return mood.bloom;
     },
+    refresh: () => show(mood),
     setMood(id) {
       if (id === target) return;
       target = id;

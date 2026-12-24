@@ -1,4 +1,5 @@
-import { type Look, FixedLoop, type MoodId, parseLook, type Save, type PlayerState } from '@racket/shared';
+import type { WebGLRenderer } from 'three';
+import { type Look, FixedLoop, type MatchState, type MoodId, parseLook, type Save, type PlayerState } from '@racket/shared';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { DetailControl, detailLevels } from './engine/detail.ts';
 import { chooseQuality } from './engine/quality.ts';
@@ -10,7 +11,9 @@ import { createTouchControls } from './input/touchControls.ts';
 import { vi } from './i18n/vi.ts';
 import { openStore } from './profile/store.ts';
 import { createCampusPlace } from './scenes/campus.ts';
+import type { HallPlace } from './scenes/hall.ts';
 import type { Place, Reason, Shell } from './scenes/place.ts';
+import { createCurtain } from './ui/curtain.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
@@ -20,6 +23,7 @@ import { loadFonts } from './world/signs.ts';
 /** Animation never jumps further than this, even after a long pause. */
 const MAX_FRAME = 0.1;
 const ADVICE_MS = 6000;
+const TRAVEL_MS = 20_000;
 
 /** For development and browser tests. Present only with `?debug=1`. */
 export interface GameDebug {
@@ -32,6 +36,8 @@ export interface GameDebug {
   clearFrames(): void;
   /** The player looks away from the camera, or towards it. */
   place(x: number, z: number, yaw: number, towards?: boolean): void;
+  /** Null on the campus. */
+  readonly match: MatchState | null;
   readonly look: Look;
   setLook(look: Look): void;
   readonly nickname: string;
@@ -87,6 +93,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   };
 
   let active: Place;
+  let hall: HallPlace | null = null;
   const look = {
     drag: (dx: number, dy: number) => active.drag?.(dx, dy),
     dragEnd: () => active.dragEnd?.(),
@@ -121,7 +128,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       return blocks.size > 0;
     },
   };
-  const campus = createCampusPlace(shell);
+  const campus = createCampusPlace(shell, () => void practise());
   active = campus;
   campus.enter();
   createRotatePrompt(ui, (covering) => {
@@ -165,6 +172,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       },
       setMood: campus.setMood,
       setTime: campus.setTime,
+      get match() {
+        return active === hall && hall ? hall.state : null;
+      },
       get look() {
         return store.save.look;
       },
@@ -200,7 +210,11 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
 
   let request = 0;
   let last = 0;
+  /** Nothing is drawn while the place changes. */
+  let still = false;
   const frame = (now: number) => {
+    request = requestAnimationFrame(frame);
+    if (still) return;
     const dt = last === 0 ? 0 : Math.min((now - last) / 1000, MAX_FRAME);
     if (last > 0) {
       if (debugging) frames.push(now - last);
@@ -209,8 +223,73 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     last = now;
     draw(loop.advance(now, active.step), dt);
     overlay?.frame(now);
-    request = requestAnimationFrame(frame);
   };
+  /** Everything `place` needs on the graphics card, before anybody sees it. */
+  const ready = new WeakMap<WebGLRenderer, Set<Place>>();
+  const prepare = async (next: View, place: Place) => {
+    const known = ready.get(next.renderer) ?? new Set();
+    ready.set(next.renderer, known);
+    const level = levels[detailLevel()]!;
+    if (!known.has(place)) place.renew(next.renderer);
+    await place.prepare?.();
+    next.show(place);
+    next.setLight(place.light.exposure, place.light.bloom);
+    next.setDetail(level);
+    place.setDetail(level, true);
+    // Everything of the plain world as well, so that no change of detail has to wait for it.
+    if (!known.has(place)) await next.warmUp(...place.variants, () => place.setDetail(level, true));
+    if (next.renderer.getContext().isContextLost()) throw new Error('Lost while preparing');
+    known.add(place);
+  };
+
+  const curtain = createCurtain(ui);
+  let travelling = false;
+  /** Goes to another place behind a curtain. If that fails the player stays. */
+  const go = async (find: () => Promise<Place>, message: string) => {
+    if (travelling) return;
+    travelling = true;
+    shell.block('travel', true);
+    const old = active;
+    await curtain.close(message);
+    still = true;
+    try {
+      const place = await Promise.race([
+        (async () => {
+          const found = await find();
+          old.leave();
+          found.enter();
+          await prepare(view, found);
+          return found;
+        })(),
+        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('Too slow')), TRAVEL_MS)),
+      ]);
+      active = place;
+    } catch (error) {
+      console.warn('The way is closed', error);
+      hall?.leave();
+      old.enter();
+      view.show(old);
+      shell.toast.show(vi.hall.failed);
+    }
+    document.documentElement.dataset.place = active === campus ? 'campus' : 'hall';
+    still = false;
+    loop.reset();
+    detail.reset();
+    last = 0;
+    overlay?.resume();
+    travelling = false;
+    shell.block('travel', false);
+    curtain.open();
+  };
+  const practise = () =>
+    go(async () => {
+      const { createHallPlace } = await import('./scenes/hall.ts');
+      hall ??= createHallPlace(shell, campus, () => void go(async () => campus, vi.hall.leaving));
+      const { look: mine, nickname: name } = store.save;
+      hall.play({ mode: 'singles', practice: true, seed: Date.now() | 0, seats: [{ side: 0, player: 0, name, look: mine, control: 'human' }] });
+      return hall;
+    }, vi.hall.entering);
+
   const lifecycle = createLifecycle({
     notice: createRecoveryNotice(ui),
     async build(onLost) {
@@ -223,14 +302,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       stage.replaceChildren(canvas);
       const next = createView(canvas, active, quality);
       next.resize(viewport.width, viewport.height);
-      active.renew(next.renderer);
-      next.setLight(active.light.exposure, active.light.bloom);
-      const now = levels[detailLevel()]!;
-      next.setDetail(now);
-      active.setDetail(now, true);
-      // Everything of the plain world as well, so that no change of detail has to wait for it.
-      await next.warmUp(...active.variants, () => active.setDetail(now, true));
-      if (next.renderer.getContext().isContextLost()) throw new Error('Lost while preparing');
+      // The view from the windows of the hall is a picture of the campus.
+      if (active !== campus) campus.renew(next.renderer);
+      await prepare(next, active);
       view = next;
       return next;
     },

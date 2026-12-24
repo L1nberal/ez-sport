@@ -94,12 +94,12 @@ Notes:
   3. A newcomer can beat Dễ, Khó is a real challenge, and in doubles labelled bots play as partner and opponents without fighting over the shuttle
   4. A first-time player gets a short guide they can skip, and can hit freely on a practice court; full matches are playable with keyboard and mouse, and on a phone with touch controls
   5. Finishing a match earns coins, which buy timed speed or jump snacks that work in the campus and have no effect in a match
-**Plans**: 2/8 plans executed
+**Plans**: 3/8 plans executed
 
 Plans:
 - [x] 03-01-PLAN.md — Court, shuttle flight, shots and scoring rules
 - [x] 03-02-PLAN.md — The match itself: serving, hitting, faults
-- [ ] 03-03-PLAN.md — The hall, the racket and a practice court (computer and phone)
+- [x] 03-03-PLAN.md — The hall, the racket and a practice court (computer and phone)
 - [ ] 03-04-PLAN.md — Bots in three levels
 - [ ] 03-05-PLAN.md — A complete singles match: lobby, score, pause, results, guide, coins
 - [ ] 03-06-PLAN.md — Doubles with bot partner and opponents
@@ -158,6 +158,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5. Phases 3 and 4 may o
 |-------|----------------|--------|-----------|
 | 1. Walkable Campus | 4/5 | In Progress | - |
 | 2. Beautiful Đà Nẵng and Your Chibi | 6/7 | In Progress | - |
-| 3. Cầu Lông Against Bots | 2/8 | In Progress | - |
+| 3. Cầu Lông Against Bots | 3/8 | In Progress | - |
 | 4. Live Shared Campus | 0/TBD | Not started | - |
 | 5. Online Matches and Launch | 0/TBD | Not started | - |

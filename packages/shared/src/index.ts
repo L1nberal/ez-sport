@@ -30,7 +30,7 @@ export {
   type Seat,
 } from './sim/match/match.ts';
 export { createLocalSession, type MatchSession } from './sim/match/session.ts';
-export { REACH, REACH_TOP, stretch, SWING_TICKS, type Button, type Place, type Swing } from './sim/match/swing.ts';
+export { contactOf, REACH, REACH_TOP, stretch, SWING_TICKS, type Button, type Place, type Swing } from './sim/match/swing.ts';
 export {
   awardRally,
   newScore,

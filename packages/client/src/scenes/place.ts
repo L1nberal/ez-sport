@@ -15,6 +15,8 @@ export interface Place {
   readonly light: { readonly exposure: number; readonly bloom: number };
   /** Creates what lives only in graphics memory. Called again for every new renderer. */
   renew(renderer: WebGLRenderer): void;
+  /** Whatever takes a while before the first frame, out of sight. */
+  prepare?(): Promise<void>;
   /** States that must be drawn once before play, so that nothing has to be prepared later. */
   readonly variants: readonly (() => void)[];
   /** `now`: before the first frame, so nothing has to fade. */
