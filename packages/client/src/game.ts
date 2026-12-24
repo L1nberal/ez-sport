@@ -8,8 +8,7 @@ import {
   type MoveInput,
   NavGrid,
   parseLook,
-  randomLook,
-  randomNickname,
+  type Save,
   type PlayerState,
   stepPlayer,
   TICK,
@@ -19,6 +18,7 @@ import { PerspectiveCamera, Scene } from 'three';
 import { createColliderOutlines } from './engine/colliderOutlines.ts';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { type Blocker, FollowCamera } from './engine/followCamera.ts';
+import { STUDIO_ROOM, StudioView } from './engine/studioView.ts';
 import { chooseQuality } from './engine/quality.ts';
 import { createLifecycle } from './engine/lifecycle.ts';
 import { createView, type View } from './engine/renderer.ts';
@@ -27,6 +27,7 @@ import { cameraRelative } from './input/cameraRelative.ts';
 import { isTyping, KeyboardMouse } from './input/keyboardMouse.ts';
 import { createTouchControls } from './input/touchControls.ts';
 import { vi } from './i18n/vi.ts';
+import { openStore } from './profile/store.ts';
 import { createHud } from './ui/hud.ts';
 import { createCreditsPanel } from './ui/creditsPanel.ts';
 import { createInfoPanel } from './ui/infoPanel.ts';
@@ -36,7 +37,10 @@ import { createMenuButton } from './ui/menuButton.ts';
 import { createMoodButton } from './ui/moodButton.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
+import { createSaveCode } from './ui/saveCode.ts';
+import { createStudio } from './ui/studio.ts';
 import { createToast } from './ui/toast.ts';
+import { createWelcomeCard } from './ui/welcomeCard.ts';
 import { createWorldLabels } from './ui/worldLabels.ts';
 import { zoneAt } from './ui/zoneAt.ts';
 import { createZonePrompt } from './ui/zonePrompt.ts';
@@ -52,6 +56,9 @@ const MAX_FRAME = 0.1;
 
 /** The key hints go away after this much running. */
 const HINT_SECONDS = 4;
+/** The welcome card goes away after this much walking. */
+const WELCOME_SECONDS = 6;
+const ADVICE_MS = 6000;
 
 /** For development and browser tests. Present only with `?debug=1`. */
 export interface GameDebug {
@@ -68,6 +75,8 @@ export interface GameDebug {
   setLook(look: Look): void;
   readonly nickname: string;
   setNickname(name: string): void;
+  readonly save: Save;
+  setCoins(coins: number): void;
   readonly blinking: boolean;
   /** Name tags that are close enough to be drawn. */
   readonly tags: number;
@@ -105,26 +114,18 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const quality = chooseQuality(params);
   document.documentElement.dataset.quality = quality.name;
   const loading = createLoadingScreen(ui);
-  await loadFonts();
+  const [store] = await Promise.all([openStore(), loadFonts()]);
   await nextPaint(); // building the world keeps the page busy, so show the loading screen first
 
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
   let view: View;
   const viewport = createViewport(() => view?.resize(viewport.width, viewport.height));
-  const daylight = addDaylight(scene, quality, 'day');
+  const daylight = addDaylight(scene, quality, store.save.mood);
   const campus = buildCampus(quality);
-  // A visitor for now. The studio lets players choose.
-  let nickname = randomNickname(Math.random);
-  let playerLook = randomLook(Math.random);
-  const avatar = createChibi(playerLook);
-  const tag = createNameTag(nickname, 'player');
+  const avatar = createChibi(store.save.look);
+  const tag = createNameTag(store.save.nickname, 'player');
   avatar.group.add(tag.sprite);
-  const setLook = (look: Look) => {
-    playerLook = parseLook(look);
-    avatar.setLook(playerLook);
-    hud.show(nickname, playerLook);
-  };
   const marker = createRunMarker();
   campus.watch(lens);
   scene.add(campus.group, avatar.group, marker.group);
@@ -136,6 +137,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   // Only the bowl and trophy in the middle of the fountain are tall enough to hide the player.
   blockers.push({ solid: { id: 'trophy', kind: 'circle', x: CAMPUS.fountain.x, z: CAMPUS.fountain.z, r: 2.2 }, height: 5.3 });
   const camera = new FollowCamera(blockers);
+  const studioView = new StudioView(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const look = {
     drag: (dx: number, dy: number) => camera.drag(dx, dy),
     dragEnd: () => camera.dragEnd(),
@@ -150,8 +152,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   let zone: Zone | null = null;
 
   /** Why the player cannot be controlled right now. */
-  const blocks = new Set<'panel' | 'upright' | 'paused'>();
-  const block = (reason: 'panel' | 'upright' | 'paused', on: boolean) => {
+  type Reason = 'panel' | 'studio' | 'upright' | 'paused';
+  const blocks = new Set<Reason>();
+  const block = (reason: Reason, on: boolean) => {
     if (on) {
       blocks.add(reason);
       autoRun.cancel();
@@ -162,25 +165,77 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   };
 
   const onRunTo = (x: number, z: number) => {
-    if (blocks.size === 0) autoRun.start({ x, z }, current);
+    if (blocks.size > 0) return;
+    autoRun.start({ x, z }, current);
+    welcome.close();
   };
-  const hud = createHud(ui);
-  hud.show(nickname, playerLook);
+  // A letter that is held when a text field takes over would otherwise never be let go.
+  window.addEventListener('focusin', (event) => {
+    if (!(event.target instanceof Element) || !event.target.matches('input:not([type=radio]), textarea')) return;
+    keys.release();
+    touch.release();
+  });
+
+  /** The way the character looks in the studio, and whether it hops on the next step. */
+  let pose = 0;
+  let hop = false;
+  const openStudio = () => {
+    if (blocks.size === 0) studio.open();
+  };
+  const hud = createHud(ui, openStudio);
+  hud.show(store.save.nickname, store.save.look, store.save.coins);
   const minimap = createMinimap(ui, onRunTo);
   const setMood = (id: MoodId) => {
     mood = id;
     moodButton.mood = id;
     daylight.setMood(id);
   };
-  let mood: MoodId = 'day';
+  let mood = store.save.mood;
   const moodButton = createMoodButton(ui, (id) => {
-    setMood(id);
+    store.update({ mood: id });
     toast.show(vi.mood.names[id]);
   });
+  moodButton.mood = mood;
   const credits = createCreditsPanel(ui, (open) => block('panel', open));
-  const menuButton = createMenuButton(ui, credits.open);
+  const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open });
   const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element], onRunTo);
+  const studio = createStudio(ui, {
+    current: () => store.save,
+    change(part) {
+      hop = true;
+      // The face that was just chosen should be seen, not a smile.
+      if (part.look && part.look.expression === store.save.look.expression) avatar.cheer();
+      store.update(part);
+    },
+    turn: (dx) => (pose += dx * 0.012),
+    onToggle(open) {
+      block('studio', open);
+      if (open) {
+        pose = camera.clearYaw(current, CAMPUS.colliders, STUDIO_ROOM);
+        studioView.open(pose);
+      } else {
+        studioView.close();
+      }
+    },
+  });
+  const welcome = createWelcomeCard(ui, () => store.update({ welcomed: true }), openStudio);
+  const saveCode = createSaveCode(
+    ui,
+    () => store.save,
+    (character) => store.update(character),
+    (message) => toast.show(message),
+    (open) => block('panel', open),
+  );
   const toast = createToast(ui);
+  store.onChange((save, before) => {
+    if (save.look !== before.look) avatar.setLook(save.look);
+    if (save.nickname !== before.nickname) tag.setText(save.nickname);
+    if (save.mood !== before.mood) setMood(save.mood);
+    hud.show(save.nickname, save.look, save.coins);
+    studio.refresh();
+    if (save.welcomed) welcome.close();
+    else if (welcome.isOpen) welcome.show(save.nickname);
+  });
   const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
     if (zone && blocks.size === 0) panel.open(zone);
@@ -190,12 +245,13 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     if (covering) {
       panel.close();
       credits.close();
+      saveCode.close();
     }
     block('upright', covering);
   });
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'KeyF' || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event)) return;
-    if (zone && !panel.isOpen) event.preventDefault();
+    if (zone && blocks.size === 0) event.preventDefault();
     openPanel();
   });
 
@@ -212,11 +268,15 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     const touched = touch.sample();
     const right = typed.right || touched.right;
     const forward = typed.forward || touched.forward;
-    const jump = typed.jump || touched.jump;
+    const jump = typed.jump || touched.jump || hop;
+    hop = false;
     const move = cameraRelative(right, forward, camera.yaw);
     previous = current;
     current = stepPlayer(current, steer({ moveX: move.x, moveZ: move.z, jump }), CAMPUS, TICK);
-    if ((right !== 0 || forward !== 0) && (movedFor += TICK) > HINT_SECONDS) hud.hideHints();
+    if (blocks.has('studio')) current = { ...current, facing: mixAngle(current.facing, Math.atan2(Math.sin(pose), Math.cos(pose)), 1 - Math.exp(-14 * TICK)) };
+    if (right !== 0 || forward !== 0) movedFor += TICK;
+    if (movedFor > HINT_SECONDS) hud.hideHints();
+    if (movedFor > WELCOME_SECONDS) welcome.close();
     const next = zoneAt(current.x, current.z, zone);
     if (next !== zone) {
       zone = next;
@@ -258,6 +318,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     camera.update(shown, dt);
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
+    studioView.update(lens, camera, shown, viewport, studio.offset, dt);
     lens.updateMatrixWorld();
     tag.update(lens, viewport.height, avatar.top, 0, daylight.exposure);
     for (const person of campus.people) {
@@ -308,17 +369,17 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
         time = seconds;
       },
       get look() {
-        return playerLook;
+        return store.save.look;
       },
-      setLook,
+      setLook: (next) => store.update({ look: parseLook(next) }),
       get nickname() {
-        return nickname;
+        return store.save.nickname;
       },
-      setNickname(name) {
-        nickname = name;
-        tag.setText(name);
-        hud.show(nickname, playerLook);
+      setNickname: (name) => store.update({ nickname: name }),
+      get save() {
+        return store.save;
       },
+      setCoins: (coins) => store.update({ coins }),
       get blinking() {
         return avatar.blinking;
       },
@@ -380,6 +441,12 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   });
   await lifecycle.begin();
   loading.hide();
+  if (!store.kept) toast.show(vi.code.unkept, ADVICE_MS);
+  if (!store.save.welcomed) welcome.show(store.save.nickname);
+  else if (store.kept && !store.save.reminded) {
+    toast.show(vi.code.remind, ADVICE_MS);
+    store.update({ reminded: true });
+  }
   document.documentElement.dataset.ready = 'true';
   void campus.loadModels().then(() => (document.documentElement.dataset.models = 'done'));
 }

@@ -4,7 +4,7 @@ const SHOWN_MS = 2600;
 
 export interface Toast {
   /** Replaces the message on screen and starts its time again. */
-  show(message: string): void;
+  show(message: string, milliseconds?: number): void;
 }
 
 export function createToast(parent: HTMLElement): Toast {
@@ -13,11 +13,11 @@ export function createToast(parent: HTMLElement): Toast {
   parent.append(element);
   let timer = 0;
   return {
-    show(message) {
+    show(message, milliseconds = SHOWN_MS) {
       element.textContent = message;
       element.classList.add('is-open');
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => element.classList.remove('is-open'), SHOWN_MS);
+      timer = window.setTimeout(() => element.classList.remove('is-open'), milliseconds);
     },
   };
 }

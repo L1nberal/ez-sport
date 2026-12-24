@@ -21,4 +21,6 @@ export {
   type Look,
   type ShirtColor,
 } from './profile/look.ts';
+export { decodeSave, encodeSave, type Decoded } from './profile/code.ts';
+export { COINS_MAX, isNewerSave, newSave, parseSave, SAVE_VERSION, type Save } from './profile/save.ts';
 export { cleanNickname, NICKNAME_MAX, NICKNAME_MIN, nicknameLength, randomNickname } from './profile/nickname.ts';

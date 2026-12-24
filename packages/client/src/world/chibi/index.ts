@@ -29,12 +29,15 @@ export interface Chibi {
   readonly top: number;
   readonly blinking: boolean;
   setLook(look: Look): void;
+  /** Smiles for a moment. */
+  cheer(): void;
   update(motion: ChibiMotion, dt: number): void;
   /** Turns the head, in radians from straight ahead. */
   lookTowards(yaw: number): void;
 }
 
 const BLINK = 0.12;
+const CHEER = 1.1;
 
 /** Things that several characters may share. Freed when the last one stops using them. */
 class Shared<T> {
@@ -132,8 +135,24 @@ export function createChibi(first: Look): Chibi {
   const faceKey = (l: Look) => `${l.expression} ${l.hairColor}`;
   const motion = createMotion(seed);
   let blinking = false;
+  let cheering = 0;
+  /** The face that is on: while cheering a happy one. */
+  let worn = '';
   let untilBlink = 1 + ((seed * 1.7) % 4);
   let height = 0;
+
+  const wear = () => {
+    const { hairColor, expression } = look!;
+    const face: Look = { ...look!, expression: cheering > 0 && expression !== 'cool' ? 'happy' : expression };
+    const key = faceKey(face);
+    if (key !== worn) {
+      const { eyes } = HAIRS[hairColor];
+      maps = faces.take(key, () => ({ open: faceTexture(face.expression, eyes, false), closed: faceTexture(face.expression, eyes, true) }));
+      if (worn) faces.release(worn);
+      worn = key;
+    }
+    faceMaterial.map = blinking ? maps.closed : maps.open;
+  };
 
   const chibi: Chibi = {
     group,
@@ -148,14 +167,14 @@ export function createChibi(first: Look): Chibi {
       look = next;
       // Take the new ones first, so that whatever stays the same is not made again.
       body.geometry = bodies.take(bodyKey(next), () => buildBody(next));
-      const { eyes } = HAIRS[next.hairColor];
-      maps = faces.take(faceKey(next), () => ({ open: faceTexture(next.expression, eyes, false), closed: faceTexture(next.expression, eyes, true) }));
-      faceMaterial.map = blinking ? maps.closed : maps.open;
+      wear();
       const [y, z] = HAIR_SHAPES[next.hair].pivot;
       setHairPivot(HEAD_Y + y, z);
-      if (!old) return;
-      bodies.release(bodyKey(old));
-      faces.release(faceKey(old));
+      if (old) bodies.release(bodyKey(old));
+    },
+    cheer() {
+      cheering = CHEER;
+      wear();
     },
     lookTowards(yaw) {
       motion.look = yaw;
@@ -172,6 +191,7 @@ export function createChibi(first: Look): Chibi {
       const wide = 1 / Math.sqrt(tall);
       bones.root.scale.set(wide, tall, wide);
 
+      if (cheering > 0 && (cheering -= dt) <= 0) wear();
       untilBlink -= dt;
       if (untilBlink <= 0) {
         blinking = !blinking;

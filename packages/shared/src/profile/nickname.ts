@@ -1,7 +1,10 @@
 import { choose } from './look.ts';
+import { utf8 } from './utf8.ts';
 
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 16;
+/** Some scripts join many letters into one character, so the size is limited as well. */
+export const NICKNAME_BYTES = 64;
 
 const characters = new Intl.Segmenter('vi', { granularity: 'grapheme' });
 
@@ -21,6 +24,7 @@ export function cleanNickname(text: string): string | null {
     .trim()
     .normalize('NFC');
   const length = nicknameLength(name);
+  if (utf8(name).length > NICKNAME_BYTES) return null;
   return length >= NICKNAME_MIN && length <= NICKNAME_MAX && /[\p{L}\p{Nd}]/u.test(name) ? name : null;
 }
 

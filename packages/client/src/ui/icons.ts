@@ -111,6 +111,31 @@ const GLYPHS = {
   },
 };
 
+/** A gold coin with a shuttlecock's round nose. */
+export function createCoinIcon(size: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size * 3;
+  canvas.style.width = canvas.style.height = `${size}px`;
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(size / 8, size / 8);
+  ctx.fillStyle = '#c47f12';
+  circle(ctx, 12, 12.6, 11);
+  ctx.fillStyle = '#ffc93c';
+  circle(ctx, 12, 11.4, 10.6);
+  ctx.fillStyle = '#f0a51e';
+  circle(ctx, 12, 11.4, 7.8);
+  ctx.fillStyle = '#fff3c4';
+  circle(ctx, 12, 14.4, 2.6);
+  ctx.beginPath();
+  ctx.moveTo(9.8, 12.6);
+  ctx.lineTo(7.6, 6.4);
+  ctx.lineTo(16.4, 6.4);
+  ctx.lineTo(14.2, 12.6);
+  ctx.fill();
+  return canvas;
+}
+
 /** A plain white sign for a button. */
 export function createGlyph(name: keyof typeof GLYPHS, size: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');

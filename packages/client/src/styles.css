@@ -127,6 +127,7 @@ kbd {
 
 .action:active,
 .round-button:active,
+.status-card:active,
 .minimap:active {
   transform: scale(0.96);
 }
@@ -150,6 +151,15 @@ kbd {
   align-items: center;
   gap: 12px;
   padding: 8px 20px 8px 8px;
+  text-align: left;
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--fast) var(--ease-out);
+}
+
+.status-text {
+  display: grid;
+  gap: 1px;
 }
 
 .portrait {
@@ -163,9 +173,13 @@ kbd {
   font-weight: 800;
 }
 
-.status-place {
-  font-size: 12px;
-  color: rgb(255 255 255 / 0.78);
+.status-coins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fde68a;
 }
 
 /* Bottom left: keys, for as long as they are news. */
@@ -202,7 +216,9 @@ kbd {
   border-radius: var(--radius-panel);
   box-shadow: 0 10px 30px rgb(15 23 42 / 0.28);
   overflow: hidden;
-  transition: transform var(--fast) var(--ease-out);
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--fast) var(--ease-out);
 }
 
 .minimap canvas {
@@ -559,6 +575,401 @@ kbd {
   color: #fff;
 }
 
+/* First visit: a greeting that leaves the game playable. */
+.welcome {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom) + 12px);
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 14px 14px 14px 22px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 28px);
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--slow) var(--ease-out),
+    visibility var(--slow);
+}
+
+.welcome.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.welcome-text {
+  white-space: nowrap;
+}
+
+.welcome-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.welcome-name {
+  color: #fde68a;
+  font-weight: 800;
+}
+
+.welcome-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#ui .welcome-play {
+  background: #10b981;
+  color: #04291d;
+}
+
+/* The place prompt is news, the greeting is not. */
+.welcome:has(~ .prompt.is-open) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* The studio: controls on the right, the real character on the left. */
+[data-studio] #ui > .status-card,
+[data-studio] #ui > .minimap,
+[data-studio] #ui > .round-button,
+[data-studio] #ui > .menu,
+[data-studio] #ui > .hints,
+[data-studio] #ui > .labels,
+[data-studio] #ui > .prompt,
+[data-studio] #ui > .touch-controls {
+  opacity: 0;
+}
+
+.studio {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 300ms;
+}
+
+.studio.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+}
+
+.studio-stand {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.studio-stand:active {
+  cursor: grabbing;
+}
+
+.studio-hint {
+  position: absolute;
+  left: var(--left);
+  bottom: var(--bottom);
+  padding: 8px 16px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease-out);
+}
+
+.studio.is-open .studio-hint {
+  opacity: 1;
+}
+
+.studio-panel {
+  position: absolute;
+  top: var(--top);
+  right: var(--right);
+  bottom: var(--bottom);
+  display: flex;
+  flex-direction: column;
+  width: 460px;
+  max-height: 720px;
+  margin: auto 0;
+  padding: 22px;
+  border-radius: 28px;
+  border-top: 8px solid #10b981;
+  background: #fff;
+  box-shadow: 0 30px 80px rgb(15 23 42 / 0.45);
+  color: #0f172a;
+  opacity: 0;
+  transform: translateX(60px);
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform 300ms var(--ease-out);
+}
+
+.studio.is-open .studio-panel {
+  opacity: 1;
+  transform: none;
+}
+
+.studio-title {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.studio-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: #e8eef5;
+}
+
+.studio-tab {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border-radius: 12px;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.studio-tab[aria-selected='true'] {
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(15 23 42 / 0.16);
+  color: #047857;
+}
+
+.studio-pages {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+#page-shirt .choices {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 18px;
+  background: #f1f5f9;
+  box-shadow: inset 0 0 0 2px transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.choice:active {
+  transform: scale(0.95);
+}
+
+.choice:has(:checked) {
+  background: #d1fae5;
+  box-shadow: inset 0 0 0 3px #10b981;
+}
+
+#ui .choice:has(:focus-visible) {
+  outline: 3px solid #0f172a;
+  outline-offset: 2px;
+}
+
+.choice-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice-canvas {
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+}
+
+.choice-name {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.choices-small {
+  display: flex;
+}
+
+.choices-small .choice {
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: 0;
+}
+
+.swatch {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.field-label {
+  display: block;
+  font-weight: 800;
+}
+
+.hair-colors {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.field-head {
+  display: flex;
+  justify-content: space-between;
+}
+
+.nickname-count {
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+
+.nickname-count.is-over,
+.is-wrong .field-help,
+.code-problem {
+  color: #be123c;
+  font-weight: 700;
+}
+
+/* Phones zoom in on fields with text smaller than 16 px. */
+.nickname-input,
+.code-text {
+  width: 100%;
+  border: 2px solid #94a3b8;
+  border-radius: 14px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 16px;
+  user-select: text;
+  -webkit-user-select: text;
+  pointer-events: auto;
+}
+
+.nickname-input {
+  height: 52px;
+  margin: 8px 0;
+  padding: 0 16px;
+  font-weight: 700;
+}
+
+.is-wrong .nickname-input {
+  border-color: #e11d48;
+}
+
+.field-help {
+  color: #475569;
+  font-size: 14px;
+}
+
+.studio-foot {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.studio-foot .action {
+  flex: 1;
+}
+
+.studio-random {
+  background: #e8eef5;
+}
+
+#ui .studio-done {
+  background: #0f172a;
+  color: #fff;
+}
+
+#ui .studio button:focus-visible,
+#ui .panel :focus-visible,
+#ui .studio input:focus-visible {
+  outline-color: #0f172a;
+}
+
+/* The character code. */
+.code {
+  --accent: #06b6d4;
+  width: min(560px, 100%);
+}
+
+.code-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  margin: 4px 0 14px;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: left;
+}
+
+.code .panel-about {
+  margin: 8px 0 14px;
+  font-size: 15px;
+}
+
+.code-text {
+  display: block;
+  margin: 6px 0 10px;
+  padding: 10px 14px;
+  resize: none;
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.code-copy {
+  margin-bottom: 4px;
+}
+
+.code-body .field-help {
+  min-height: 21px;
+}
+
+.code-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #ecfeff;
+}
+
+.code-picture {
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+}
+
+.code-who {
+  flex: 1;
+  display: grid;
+}
+
+.code-who .status-coins {
+  color: #92400e;
+}
+
 /* Loading. */
 .loading {
   position: absolute;
@@ -872,12 +1283,90 @@ kbd {
     font-size: 15px;
   }
 
-  .status-place {
-    font-size: 11px;
-  }
-
   .label {
     font-size: 12px;
+  }
+
+  .welcome {
+    bottom: var(--bottom);
+    gap: 14px;
+    padding: 8px 8px 8px 16px;
+  }
+
+  .welcome-title {
+    font-size: 15px;
+  }
+
+  .studio-hint {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .studio-panel {
+    width: 50%;
+    padding: 8px 14px 10px;
+    border-top-width: 5px;
+    border-radius: 20px;
+  }
+
+  /* The tabs already say what this is. */
+  .studio-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .studio-tabs {
+    margin: 0 0 4px;
+  }
+
+  .studio-tab {
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+
+  .choices {
+    gap: 7px;
+  }
+
+  .choice {
+    padding: 5px 4px;
+    border-radius: 14px;
+  }
+
+  .choice-canvas {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+  }
+
+  .choice-name {
+    font-size: 12px;
+  }
+
+  .choices-small .choice {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+  }
+
+  .hair-colors {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .choices-small {
+    gap: 4px;
+  }
+
+  .studio-foot {
+    margin-top: 6px;
   }
 
   .toast {
@@ -904,6 +1393,45 @@ kbd {
   }
 }
 
+/* Too little room between the joystick and the buttons for one row. */
+@media (max-width: 760px) {
+  .welcome {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+
+  .welcome .action {
+    padding: 0 14px;
+  }
+}
+
+/* The key hints are in the corner below. */
+@media (min-height: 501px) and (max-width: 1560px) {
+  [data-input='keys'] .welcome {
+    bottom: calc(var(--bottom) + 62px);
+  }
+}
+
+/* The studio comes from below where there is no room beside the character. */
+@media (min-height: 501px) and (max-width: 820px) {
+  .studio-hint {
+    top: var(--top);
+    bottom: auto;
+  }
+
+  .studio-panel {
+    top: auto;
+    left: var(--left);
+    width: auto;
+    height: 54%;
+    margin: 0;
+    transform: translateY(60px);
+  }
+}
+
 /* Narrow screens, such as a phone held upright. */
 @media (max-width: 480px) {
   #ui {
@@ -912,10 +1440,6 @@ kbd {
 
   .minimap canvas {
     width: 124px;
-  }
-
-  .status-place {
-    display: none;
   }
 
   .menu-button {
@@ -939,7 +1463,11 @@ kbd {
   .menu,
   .mood-icon,
   .label > *,
-  .panel-card {
+  .panel-card,
+  .status-card,
+  .welcome,
+  .studio-panel,
+  .choice {
     transition-property: opacity, visibility;
   }
 
@@ -948,17 +1476,21 @@ kbd {
   }
 
   .toast,
-  .prompt {
+  .prompt,
+  .welcome {
     transform: translate(-50%, 0);
   }
 
   .panel-card,
+  .studio-panel,
   .menu {
     transform: none;
   }
 
   .action:active,
   .round-button:active,
+  .status-card:active,
+  .choice:active,
   .minimap:active,
   .label:active > * {
     transform: none;

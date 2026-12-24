@@ -3,11 +3,19 @@ import { el, onPress } from './dom.ts';
 import { createGlyph } from './icons.ts';
 
 /** A round button with a small menu below it. */
-export function createMenuButton(parent: HTMLElement, onCredits: () => void): { readonly element: HTMLElement } {
+export function createMenuButton(parent: HTMLElement, choices: { readonly code: () => void; readonly credits: () => void }): { readonly element: HTMLElement } {
   const button = el('button', 'round-button menu-button glass', createGlyph('menu', 26));
   button.setAttribute('aria-label', vi.menu.button);
-  const credits = el('button', 'menu-item', vi.menu.credits);
-  const menu = el('div', 'menu glass', credits);
+  const items = (['code', 'credits'] as const).map((id) => {
+    const item = el('button', 'menu-item', vi.menu[id]);
+    onPress(item, (event) => {
+      if (event.detail === 0) button.focus(); // keyboard: come back here after the dialog
+      show(false);
+      choices[id]();
+    });
+    return item;
+  });
+  const menu = el('div', 'menu glass', ...items);
   menu.id = 'menu';
   button.setAttribute('aria-controls', menu.id);
   parent.append(button, menu);
@@ -20,11 +28,6 @@ export function createMenuButton(parent: HTMLElement, onCredits: () => void): { 
   show(false);
 
   onPress(button, () => show(!isOpen()));
-  onPress(credits, (event) => {
-    if (event.detail === 0) button.focus(); // keyboard: come back here after the dialog
-    show(false);
-    onCredits();
-  });
   window.addEventListener('pointerdown', (event) => {
     if (isOpen() && !menu.contains(event.target as Node) && !button.contains(event.target as Node)) show(false);
   });

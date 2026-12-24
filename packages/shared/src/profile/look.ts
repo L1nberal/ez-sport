@@ -1,3 +1,4 @@
+/** Character codes store places in these lists: only ever add at the end. */
 export const HAIR_STYLES = ['spiky', 'bob', 'bun', 'ponytail', 'cap', 'conical-hat'] as const;
 export const EXPRESSIONS = ['happy', 'wink', 'cool', 'determined', 'sleepy'] as const;
 export const SHIRT_COLORS = ['green', 'sky', 'pink', 'amber', 'red', 'lilac', 'navy', 'white'] as const;

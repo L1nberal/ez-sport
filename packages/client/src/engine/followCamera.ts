@@ -142,6 +142,25 @@ export class FollowCamera {
     this.#place();
   }
 
+  /**
+   * The direction, as near as possible to the present one, from which `distance` metres in front of
+   * the player are free of everything solid.
+   */
+  clearYaw(player: Vec3, solids: readonly Collider[], distance: number): number {
+    let best = this.yaw;
+    let most = -1;
+    for (let i = 0; i < 32; i++) {
+      const yaw = this.yaw + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI) / 16;
+      const [x, z] = [player.x + Math.sin(yaw) * distance, player.z + Math.cos(yaw) * distance];
+      const free = solids.reduce((share, solid) => Math.min(share, entry(player.x, player.z, x, z, solid, 0.45)), 1);
+      if (free === 1) return yaw;
+      if (free <= most) continue;
+      best = yaw;
+      most = free;
+    }
+    return best;
+  }
+
   update(player: Vec3, dt: number): void {
     if (dt <= 0) return;
     if (this.#dragging) {
