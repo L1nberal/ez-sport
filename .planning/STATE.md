@@ -3,10 +3,10 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Walkable Campus
 status: executing
-stopped_at: Completed 02-01; next is 02-02, after a phone check or the owner's OK. 01-05 still waits for the phone check
+stopped_at: Completed 02-02; next is 02-03. 01-05 still waits for the phone check
 last_updated: "2026-12-24T09:26:23.264Z"
 last_activity: 2026-12-24
-last_activity_desc: Completed plan 02-01
+last_activity_desc: Completed plan 02-02
 state_head: 037b3edbf69639abf8a47512437775bd33305d4f
 progress:
   total_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 1 (Walkable Campus) — READY TO EXECUTE
 Plan: 4 of 5 in current phase
 Status: 01-05 waits for the real-phone check
-Last activity: 2026-12-24 — Completed plan 02-01
+Last activity: 2026-12-24 — Completed plan 02-02
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -65,6 +65,7 @@ Recent decisions affecting current work:
 - [Roadmap]: Public hosting starts in Phase 4, so online matches are tested on a real server
 - [Phase 2]: Own skinned chibi and landmarks made in code; Kenney CC0 models for vehicles and props, each download approved by the owner
 - [Phase 2]: Mirror water on the high preset only; no fireworks (v2) unless the owner asks
+- [Phase 2]: Owner chose to start 02-02 without a phone measurement (2026-12-24)
 
 ### Pending Todos
 
@@ -88,5 +89,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24
-Stopped at: Completed 02-01; next is 02-02, after a phone check or the owner's OK. 01-05 still waits for the phone check
+Stopped at: Completed 02-02; next is 02-03. 01-05 still waits for the phone check
 Resume file: None
