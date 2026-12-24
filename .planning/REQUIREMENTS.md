@@ -27,7 +27,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Avatar
 
-- [ ] **AVT-01**: Player's character is a modelled, animated chibi (idle, run, jump)
+- [x] **AVT-01**: Player's character is a modelled, animated chibi (idle, run, jump)
 - [ ] **AVT-02**: Player can choose from at least four working hair or hat styles
 - [ ] **AVT-03**: Player can choose from at least four distinct face expressions, and characters blink
 - [ ] **AVT-04**: Player can choose a shirt colour
@@ -148,7 +148,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | WLD-06 | Phase 1 | Complete |
 | WLD-07 | Phase 1 | Complete |
 | WLD-08 | Phase 3 | Pending |
-| AVT-01 | Phase 2 | Pending |
+| AVT-01 | Phase 2 | Complete |
 | AVT-02 | Phase 2 | Pending |
 | AVT-03 | Phase 2 | Pending |
 | AVT-04 | Phase 2 | Pending |
