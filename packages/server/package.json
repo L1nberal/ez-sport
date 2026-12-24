@@ -1,0 +1,12 @@
+{
+  "name": "@racket/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "HOST=127.0.0.1 node --watch src/index.ts",
+    "build": "vite build --ssr src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": { "@racket/shared": "0.1.0" }
+}
