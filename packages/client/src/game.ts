@@ -2,10 +2,14 @@ import {
   AutoRun,
   CAMPUS,
   createPlayer,
+  type Look,
   FixedLoop,
   type MoodId,
   type MoveInput,
   NavGrid,
+  parseLook,
+  randomLook,
+  randomNickname,
   type PlayerState,
   stepPlayer,
   TICK,
@@ -37,19 +41,12 @@ import { createWorldLabels } from './ui/worldLabels.ts';
 import { zoneAt } from './ui/zoneAt.ts';
 import { createZonePrompt } from './ui/zonePrompt.ts';
 import { buildCampus } from './world/buildCampus.ts';
-import { type ChibiLook, createChibi } from './world/chibi.ts';
-import { PALETTE } from './world/palette.ts';
+import { createChibi } from './world/chibi/index.ts';
+import { createNameTag } from './world/nameTag.ts';
 import { createRunMarker } from './world/runMarker.ts';
 import { loadFonts } from './world/signs.ts';
 import { addDaylight } from './world/sky.ts';
 
-const PLAYER_LOOK: ChibiLook = {
-  shirt: PALETTE.badminton,
-  shorts: 0x2c3e63,
-  hair: 0x8f4a2c,
-  style: 'spiky',
-  eyes: '#22a884',
-};
 /** Animation never jumps further than this, even after a long pause. */
 const MAX_FRAME = 0.1;
 
@@ -65,7 +62,17 @@ export interface GameDebug {
   /** Durations in milliseconds of every frame since the last `clearFrames`. */
   readonly frames: readonly number[];
   clearFrames(): void;
-  place(x: number, z: number, yaw: number): void;
+  /** The player looks away from the camera, or towards it. */
+  place(x: number, z: number, yaw: number, towards?: boolean): void;
+  readonly look: Look;
+  setLook(look: Look): void;
+  readonly nickname: string;
+  setNickname(name: string): void;
+  readonly blinking: boolean;
+  /** Name tags that are close enough to be drawn. */
+  readonly tags: number;
+  /** Geometries and textures on the graphics card. */
+  readonly memory: { readonly geometries: number; readonly textures: number };
   readonly mood: MoodId;
   setMood(id: MoodId): void;
   /** Seconds since the start, for the fire and the light shows. */
@@ -107,7 +114,17 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const viewport = createViewport(() => view?.resize(viewport.width, viewport.height));
   const daylight = addDaylight(scene, quality, 'day');
   const campus = buildCampus(quality);
-  const avatar = createChibi(PLAYER_LOOK);
+  // A visitor for now. The studio lets players choose.
+  let nickname = randomNickname(Math.random);
+  let playerLook = randomLook(Math.random);
+  const avatar = createChibi(playerLook);
+  const tag = createNameTag(nickname, 'player');
+  avatar.group.add(tag.sprite);
+  const setLook = (look: Look) => {
+    playerLook = parseLook(look);
+    avatar.setLook(playerLook);
+    hud.show(nickname, playerLook);
+  };
   const marker = createRunMarker();
   campus.watch(lens);
   scene.add(campus.group, avatar.group, marker.group);
@@ -147,7 +164,8 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const onRunTo = (x: number, z: number) => {
     if (blocks.size === 0) autoRun.start({ x, z }, current);
   };
-  const hud = createHud(ui, PLAYER_LOOK);
+  const hud = createHud(ui);
+  hud.show(nickname, playerLook);
   const minimap = createMinimap(ui, onRunTo);
   const setMood = (id: MoodId) => {
     mood = id;
@@ -240,6 +258,11 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     camera.update(shown, dt);
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
+    lens.updateMatrixWorld();
+    tag.update(lens, viewport.height, avatar.top, 0, daylight.exposure);
+    for (const person of campus.people) {
+      person.tag.update(lens, viewport.height, person.chibi.top, Math.hypot(person.x - shown.x, person.z - shown.z), daylight.exposure);
+    }
     marker.update(autoRun.path.at(-1), time);
     view.setLight(daylight.exposure, daylight.bloom);
     view.render();
@@ -284,8 +307,30 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       setTime(seconds) {
         time = seconds;
       },
-      place(x, z, yaw) {
-        current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + Math.PI, 1) };
+      get look() {
+        return playerLook;
+      },
+      setLook,
+      get nickname() {
+        return nickname;
+      },
+      setNickname(name) {
+        nickname = name;
+        tag.setText(name);
+        hud.show(nickname, playerLook);
+      },
+      get blinking() {
+        return avatar.blinking;
+      },
+      get tags() {
+        return [tag, ...campus.people.map((p) => p.tag)].filter((t) => t.sprite.visible).length;
+      },
+      get memory() {
+        const { geometries, textures } = view.renderer.info.memory;
+        return { geometries, textures };
+      },
+      place(x, z, yaw, towards = false) {
+        current = { ...createPlayer(x, z), facing: mixAngle(0, yaw + (towards ? 0 : Math.PI), 1) };
         previous = current;
         autoRun.cancel();
         camera.snapTo(current, yaw);

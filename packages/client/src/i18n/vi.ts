@@ -18,7 +18,7 @@ export const vi = {
     },
   },
   loading: 'Đang mở cửa khuôn viên…',
-  hud: { guest: 'Khách', campus: 'Racket Campus Đà Nẵng' },
+  hud: { campus: 'Racket Campus Đà Nẵng' },
   hints: {
     move: { key: 'WASD', action: 'Di chuyển' },
     jump: { key: 'Dấu cách', action: 'Nhảy' },
@@ -48,6 +48,7 @@ export const vi = {
     },
     names: { day: 'Ngày nắng', sunset: 'Hoàng hôn', night: 'Đêm sông Hàn' },
   },
+  sellers: { fishball: 'Chú Tư', drinks: 'Cô Ba' },
   rotate: 'Xoay ngang điện thoại để chơi',
   recovery: {
     working: 'Đang khôi phục hình ảnh…',

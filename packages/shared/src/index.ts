@@ -7,3 +7,18 @@ export { AutoRun, type AutoRunOutput, type AutoRunStatus } from './sim/movement/
 export { clearance, resolveCollisions, type Bounds, type Collider, type World } from './sim/movement/collision.ts';
 export { createPlayer, stepPlayer, type MoveInput, type PlayerState } from './sim/movement/movement.ts';
 export { NavGrid, type Point } from './sim/movement/pathfinding.ts';
+export {
+  DEFAULT_LOOK,
+  EXPRESSIONS,
+  HAIR_COLORS,
+  HAIR_STYLES,
+  parseLook,
+  randomLook,
+  SHIRT_COLORS,
+  type Expression,
+  type HairColor,
+  type HairStyle,
+  type Look,
+  type ShirtColor,
+} from './profile/look.ts';
+export { cleanNickname, NICKNAME_MAX, NICKNAME_MIN, nicknameLength, randomNickname } from './profile/nickname.ts';

@@ -1,14 +1,15 @@
-import { CAMPUS } from '@racket/shared';
+import { CAMPUS, type Look } from '@racket/shared';
 import { Group, type PerspectiveCamera } from 'three';
 import type { Quality } from '../engine/quality.ts';
+import { vi } from '../i18n/vi.ts';
 import { buildArenas } from './arenas.ts';
-import { type Chibi, type ChibiLook, type ChibiMotion, createChibi } from './chibi.ts';
+import { type Chibi, type ChibiMotion, createChibi } from './chibi/index.ts';
 import { buildDragonBridge } from './dragonBridge.ts';
 import { buildFence } from './fence.ts';
 import { buildFountain } from './fountain.ts';
 import { buildGround } from './ground.ts';
 import { buildLamps } from './lamps.ts';
-import { PALETTE } from './palette.ts';
+import { createNameTag, type NameTag } from './nameTag.ts';
 import { buildPlants } from './plants.ts';
 import { buildProps } from './props.ts';
 import { buildRiver } from './river.ts';
@@ -20,18 +21,26 @@ import { buildSunWheel } from './sunWheel.ts';
 import { buildTraffic } from './traffic.ts';
 import { buildZoneRings } from './zoneRings.ts';
 
-const LOBBY_LOOKS: Record<(typeof CAMPUS.npcs)[number]['id'], ChibiLook> = {
-  'minh-hoang': { shirt: 0x2aa9e0, shorts: 0x27406b, hair: 0x3b2a26, style: 'spiky', eyes: '#3f7fd6' },
-  'thao-vy': { shirt: 0xff7aa8, shorts: 0xffffff, hair: 0x6b3a2e, style: 'bun', eyes: '#a4562a' },
-  'huu-phuoc': { shirt: 0xffb02e, shorts: 0x3b4a63, hair: 0x26222e, style: 'bob', eyes: '#3c8f5a' },
+const LOBBY_LOOKS: Record<(typeof CAMPUS.npcs)[number]['id'], Look> = {
+  'minh-hoang': { hair: 'spiky', expression: 'determined', shirt: 'sky', hairColor: 'black' },
+  'thao-vy': { hair: 'bun', expression: 'wink', shirt: 'pink', hairColor: 'brown' },
+  'huu-phuoc': { hair: 'bob', expression: 'happy', shirt: 'amber', hairColor: 'black' },
 };
-const SELLER_LOOKS: Record<(typeof CAMPUS.stalls)[number]['id'], ChibiLook> = {
-  fishball: { shirt: PALETTE.white, shorts: 0x4a5670, hair: 0x2c2a33, style: 'cap', eyes: '#6b4a32' },
-  drinks: { shirt: 0xb48be0, shorts: 0x3a3350, hair: 0x2b2024, style: 'conical-hat', eyes: '#6b4a32' },
+const SELLER_LOOKS: Record<(typeof CAMPUS.stalls)[number]['id'], Look> = {
+  fishball: { hair: 'cap', expression: 'happy', shirt: 'white', hairColor: 'black' },
+  drinks: { hair: 'conical-hat', expression: 'happy', shirt: 'lilac', hairColor: 'black' },
 };
 const STANDING: ChibiMotion = { speed: 0, height: 0, verticalSpeed: 0, grounded: true, turning: 0 };
 /** People look up when the player comes this close. */
 const NOTICE_DISTANCE = 6.5;
+
+export interface Person {
+  readonly chibi: Chibi;
+  readonly tag: NameTag;
+  readonly x: number;
+  readonly z: number;
+  readonly facing: number;
+}
 
 export interface Campus {
   readonly group: Group;
@@ -39,6 +48,7 @@ export interface Campus {
   watch(camera: PerspectiveCamera): void;
   /** Fetches the models that are not needed to start. Never fails; simple shapes stay instead. */
   loadModels(): Promise<void>;
+  readonly people: readonly Person[];
   animate(time: number, dt: number, player: { readonly x: number; readonly z: number }): void;
 }
 
@@ -60,22 +70,25 @@ export function buildCampus(quality: Quality): Campus {
   group.add(river.mesh);
   moving.push(river.animate);
 
-  const people: { chibi: Chibi; x: number; z: number; facing: number }[] = [];
-  const place = (look: ChibiLook, x: number, z: number, facing: number) => {
-    const chibi = createChibi(look, false);
+  const people: Person[] = [];
+  const place = (name: string, look: Look, x: number, z: number, facing: number) => {
+    const chibi = createChibi(look);
+    const tag = createNameTag(name, 'npc');
+    chibi.group.add(tag.sprite);
     chibi.group.position.set(x, 0, z);
     chibi.group.rotation.y = facing;
     group.add(chibi.group);
-    people.push({ chibi, x, z, facing });
+    people.push({ chibi, tag, x, z, facing });
   };
   // Lobby players face the way into the plaza; sellers stand behind their carts.
-  for (const n of CAMPUS.npcs) place(LOBBY_LOOKS[n.id], n.x, n.z, Math.atan2(CAMPUS.spawn.x - n.x, CAMPUS.spawn.z - n.z));
-  for (const s of CAMPUS.stalls) place(SELLER_LOOKS[s.id], s.x, s.z - 1.4, 0);
+  for (const n of CAMPUS.npcs) place(n.name, LOBBY_LOOKS[n.id], n.x, n.z, Math.atan2(CAMPUS.spawn.x - n.x, CAMPUS.spawn.z - n.z));
+  for (const s of CAMPUS.stalls) place(vi.sellers[s.id], SELLER_LOOKS[s.id], s.x, s.z - 1.4, 0);
 
   return {
     group,
     watch: river.watch,
     loadModels: traffic.loadModels,
+    people,
     animate(time, dt, player) {
       for (const animate of moving) animate(time, dt);
       for (const { chibi, x, z, facing } of people) {
@@ -84,7 +97,7 @@ export function buildCampus(quality: Quality): Campus {
         const dz = player.z - z;
         let turn = Math.atan2(dx, dz) - facing;
         turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-        chibi.lookTowards(Math.hypot(dx, dz) < NOTICE_DISTANCE && Math.abs(turn) < 1.9 ? Math.max(-1, Math.min(1, turn)) : 0, dt);
+        chibi.lookTowards(Math.hypot(dx, dz) < NOTICE_DISTANCE && Math.abs(turn) < 1.9 ? Math.max(-1, Math.min(1, turn)) : 0);
       }
     },
   };
