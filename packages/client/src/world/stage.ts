@@ -126,6 +126,13 @@ export class Shapes {
     return this;
   }
 
+  /** Adds a shape that brings its own colours. */
+  addColoured(source: BufferGeometry, finish: Finish = 'matte'): this {
+    const list = this.#parts.get(finish) ?? [];
+    this.#parts.set(finish, [...list, source]);
+    return this;
+  }
+
   /** One geometry with everything of one finish. */
   geometry(finish: Finish = 'matte'): BufferGeometry {
     const parts = this.#parts.get(finish);

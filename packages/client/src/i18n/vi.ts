@@ -28,6 +28,17 @@ export const vi = {
   blocked: 'Không tới được chỗ này',
   prompt: { action: 'Tìm hiểu', key: 'F' },
   panel: { close: 'Đóng' },
+  menu: { button: 'Mở trình đơn', credits: 'Giới thiệu và bản quyền' },
+  credits: {
+    title: 'Giới thiệu và bản quyền',
+    about: 'Racket Campus 3D là khuôn viên thể thao bên sông Hàn, Đà Nẵng. Cảm ơn những tác giả đã chia sẻ tác phẩm của mình!',
+    models: 'Mô hình 3D',
+    software: 'Phông chữ và phần mềm',
+    parts: [
+      { title: 'Be Vietnam Pro', author: 'The Be Vietnam Pro Project Authors', licence: 'OFL-1.1', source: 'fonts.google.com/specimen/Be+Vietnam+Pro' },
+      { title: 'three.js', author: 'three.js authors', licence: 'MIT', source: 'threejs.org' },
+    ],
+  },
   touch: { jump: 'Nhảy' },
   mood: {
     button: {

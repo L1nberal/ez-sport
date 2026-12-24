@@ -163,7 +163,7 @@ export function buildGround(): Group {
         border.add(ball(0.13, 7), petal, { x: x + random() * 0.4, y: 1.08, z: edge + out * (0.2 + random() * 0.3) });
       }
     }
-    group.add(border.build('border'));
+    group.add(border.build('border', false));
   }
   group.add(shapes.build('kerbs'));
   return group;

@@ -94,6 +94,14 @@ const GLYPHS = {
     ctx.lineTo(19, 19);
     ctx.stroke();
   },
+  menu(ctx: CanvasRenderingContext2D) {
+    ctx.beginPath();
+    for (const y of [6.5, 12, 17.5]) {
+      ctx.moveTo(5, y);
+      ctx.lineTo(19, y);
+    }
+    ctx.stroke();
+  },
   info(ctx: CanvasRenderingContext2D) {
     circle(ctx, 12, 5, 2);
     ctx.beginPath();

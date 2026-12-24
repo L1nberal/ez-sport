@@ -100,7 +100,7 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   // Trees people walk around.
   const trees = CAMPUS.trees.map((t) => matrixOf({ ...t, ry: random() * 6.3, scale: 0.98 + random() * 0.28 }));
   const leaves = swaying(time, 0.011);
-  const crowns = add(crown(16), leaves, trees, true);
+  const crowns = add(crown(quality.bloom ? 16 : 11), leaves, trees, true);
   trees.forEach((_, i) => crowns.setColorAt(i, tint.setHSL(0.27 + random() * 0.06, 0.25, 0.86 + random() * 0.1)));
   const trunk = new Shapes()
     .add(rod(0.2, 0.36, 2.6, 12), PALETTE.trunk, { y: 1.3 })

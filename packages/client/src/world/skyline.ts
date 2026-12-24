@@ -170,8 +170,8 @@ export function buildSkyline(): Group {
     const z = -142 - row * 17 - random() * 6;
     const [w, d] = [8 + random() * 7, 8 + random() * 5];
     const h = 9 + random() * (row ? 27 : 17);
-    s.add(box(w, h, d, 0.3), walls[Math.floor(random() * walls.length)]!, { x, y: h / 2, z });
-    if (random() > 0.4) s.add(box(w * 0.4, 1.8, d * 0.4, 0.2), PALETTE.white, { x: x + w * 0.15, y: h + 0.8, z });
+    s.add(box(w, h, d, 0.1), walls[Math.floor(random() * walls.length)]!, { x, y: h / 2, z });
+    if (random() > 0.4) s.add(box(w * 0.4, 1.8, d * 0.4, 0.1), PALETTE.white, { x: x + w * 0.15, y: h + 0.8, z });
     windows.wall(x, z, 0, d / 2 + 0.08, w - 1.5, 2, h - 1, Math.max(2, Math.round(w / 3.4)), Math.max(2, Math.round(h / 3.6)), 0.45);
   }
 

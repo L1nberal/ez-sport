@@ -10,12 +10,14 @@ import { buildGround } from './ground.ts';
 import { buildLamps } from './lamps.ts';
 import { PALETTE } from './palette.ts';
 import { buildPlants } from './plants.ts';
+import { buildProps } from './props.ts';
 import { buildRiver } from './river.ts';
 import { buildSkyline } from './skyline.ts';
 import { buildStalls } from './stalls.ts';
 import type { Animate } from './stage.ts';
 import { buildStreets } from './streets.ts';
 import { buildSunWheel } from './sunWheel.ts';
+import { buildTraffic } from './traffic.ts';
 import { buildZoneRings } from './zoneRings.ts';
 
 const LOBBY_LOOKS: Record<(typeof CAMPUS.npcs)[number]['id'], ChibiLook> = {
@@ -35,6 +37,8 @@ export interface Campus {
   readonly group: Group;
   /** Tells the river which camera looks at it. */
   watch(camera: PerspectiveCamera): void;
+  /** Fetches the models that are not needed to start. Never fails; simple shapes stay instead. */
+  loadModels(): Promise<void>;
   animate(time: number, dt: number, player: { readonly x: number; readonly z: number }): void;
 }
 
@@ -46,7 +50,11 @@ export function buildCampus(quality: Quality): Campus {
     group.add(built.group);
     moving.push(built.animate);
   }
-  group.add(buildGround(), buildFence(), buildStalls(), buildLamps(quality), buildStreets(quality), buildSkyline());
+  group.add(buildGround(), buildFence(), buildStalls(), buildLamps(quality), buildStreets(quality), buildSkyline(), buildProps());
+
+  const traffic = buildTraffic();
+  group.add(traffic.group);
+  moving.push(traffic.animate);
 
   const river = buildRiver(quality);
   group.add(river.mesh);
@@ -67,6 +75,7 @@ export function buildCampus(quality: Quality): Campus {
   return {
     group,
     watch: river.watch,
+    loadModels: traffic.loadModels,
     animate(time, dt, player) {
       for (const animate of moving) animate(time, dt);
       for (const { chibi, x, z, facing } of people) {

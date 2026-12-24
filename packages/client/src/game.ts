@@ -24,9 +24,11 @@ import { isTyping, KeyboardMouse } from './input/keyboardMouse.ts';
 import { createTouchControls } from './input/touchControls.ts';
 import { vi } from './i18n/vi.ts';
 import { createHud } from './ui/hud.ts';
+import { createCreditsPanel } from './ui/creditsPanel.ts';
 import { createInfoPanel } from './ui/infoPanel.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createMinimap } from './ui/minimap.ts';
+import { createMenuButton } from './ui/menuButton.ts';
 import { createMoodButton } from './ui/moodButton.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
@@ -157,7 +159,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     setMood(id);
     toast.show(vi.mood.names[id]);
   });
-  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element], onRunTo);
+  const credits = createCreditsPanel(ui, (open) => block('panel', open));
+  const menuButton = createMenuButton(ui, credits.open);
+  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element], onRunTo);
   const toast = createToast(ui);
   const panel = createInfoPanel(ui, (open) => block('panel', open));
   const openPanel = () => {
@@ -165,7 +169,10 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   };
   const prompt = createZonePrompt(ui, openPanel);
   createRotatePrompt(ui, (covering) => {
-    if (covering) panel.close();
+    if (covering) {
+      panel.close();
+      credits.close();
+    }
     block('upright', covering);
   });
   window.addEventListener('keydown', (event) => {
@@ -329,4 +336,5 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   await lifecycle.begin();
   loading.hide();
   document.documentElement.dataset.ready = 'true';
+  void campus.loadModels().then(() => (document.documentElement.dataset.models = 'done'));
 }
