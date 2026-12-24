@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { CAMPUS } from '../../campus/layout.ts';
 import { FixedLoop, TICK } from '../fixedLoop.ts';
 import { clearance, type World } from './collision.ts';
-import { createPlayer, stepPlayer, type MoveInput, type PlayerState } from './movement.ts';
+import { createPlayer, MATCH_ABILITY, stepPlayer, type MoveInput, type PlayerState } from './movement.ts';
 
 const OPEN: World = { bounds: { minX: -1e4, maxX: 1e4, minZ: -1e4, maxZ: 1e4 }, colliders: [] };
 const R = CAMPUS.player.radius;
@@ -166,4 +166,15 @@ test('the fence can only be passed at the gates', () => {
     }
   }
   expect(run(createPlayer(0, 33), { moveX: 0, moveZ: 1, jump: false }, 1.5, CAMPUS).z).toBeCloseTo(38.7, 6);
+});
+
+test('in a match everybody runs and jumps less', () => {
+  let p = createPlayer(0, 0);
+  let highest = 0;
+  for (let i = 0; i < 60; i++) {
+    p = stepPlayer(p, { moveX: 1, moveZ: 0, jump: i === 0 }, OPEN, TICK, MATCH_ABILITY);
+    highest = Math.max(highest, p.y);
+  }
+  expect(speed(p)).toBeCloseTo(5.2, 6);
+  expect(highest).toBeCloseTo((5.4 * 5.4) / (2 * CAMPUS.player.gravity), 1);
 });

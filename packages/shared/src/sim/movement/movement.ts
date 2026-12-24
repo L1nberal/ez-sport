@@ -1,7 +1,18 @@
 import { CAMPUS } from '../../campus/layout.ts';
 import { isFree, resolveCollisions, type World } from './collision.ts';
 
-const { radius: RADIUS, runSpeed: RUN_SPEED, jumpSpeed: JUMP_SPEED, gravity: GRAVITY } = CAMPUS.player;
+const { radius: RADIUS, runSpeed, jumpSpeed, gravity: GRAVITY } = CAMPUS.player;
+
+/** What a body can do, in metres per second. */
+export interface Ability {
+  readonly runSpeed: number;
+  /** Speed at which a jump leaves the ground. */
+  readonly jumpSpeed: number;
+}
+export const CAMPUS_ABILITY: Ability = { runSpeed, jumpSpeed };
+/** In a match, for people and bots alike: half a court is small. */
+export const MATCH_ABILITY: Ability = { runSpeed: 5.2, jumpSpeed: 5.4 };
+
 /** Speeding up and stopping both take about 0.15 s: quick to respond without snapping. */
 const ACCELERATION = 60;
 const BRAKING = 70;
@@ -53,13 +64,13 @@ function turnTowards(from: number, to: number, maxTurn: number): number {
 }
 
 /** Advances a player by `dt` seconds and returns the new state. */
-export function stepPlayer(state: PlayerState, input: MoveInput, world: World, dt: number): PlayerState {
+export function stepPlayer(state: PlayerState, input: MoveInput, world: World, dt: number, ability: Ability = CAMPUS_ABILITY): PlayerState {
   const move = cleanMove(input);
 
   // Ease the ground speed towards what the player asks for.
   let { x, z, vx, vz } = state;
-  const wantX = move.x * RUN_SPEED - vx;
-  const wantZ = move.z * RUN_SPEED - vz;
+  const wantX = move.x * ability.runSpeed - vx;
+  const wantZ = move.z * ability.runSpeed - vz;
   const change = Math.sqrt(wantX * wantX + wantZ * wantZ);
   const maxChange = (move.length > 0 ? ACCELERATION : BRAKING) * dt;
   const share = change <= maxChange ? 1 : maxChange / change;
@@ -83,7 +94,7 @@ export function stepPlayer(state: PlayerState, input: MoveInput, world: World, d
 
   let { y, vy, grounded } = state;
   if (grounded && input.jump) {
-    vy = JUMP_SPEED;
+    vy = ability.jumpSpeed;
     grounded = false;
   }
   if (!grounded) {

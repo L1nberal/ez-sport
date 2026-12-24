@@ -5,7 +5,23 @@ export { MOOD_IDS, nextMood, type MoodId } from './campus/mood.ts';
 export { FixedLoop, TICK } from './sim/fixedLoop.ts';
 export { AutoRun, type AutoRunOutput, type AutoRunStatus } from './sim/movement/autoRun.ts';
 export { clearance, resolveCollisions, type Bounds, type Collider, type World } from './sim/movement/collision.ts';
-export { createPlayer, stepPlayer, type MoveInput, type PlayerState } from './sim/movement/movement.ts';
+export { CAMPUS_ABILITY, createPlayer, MATCH_ABILITY, stepPlayer, type Ability, type MoveInput, type PlayerState } from './sim/movement/movement.ts';
+export { COURT, isIn, netTop, serviceCourt, type CourtSide, type End, type Mode } from './sim/match/court.ts';
+export { predictFlight, stepShuttle, type Flight, type Shuttle, type ShuttleEvent } from './sim/match/shuttle.ts';
+export { aimShot, shotFrom, type Shot, type ShotKind, type Spot } from './sim/match/shots.ts';
+export {
+  awardRally,
+  newScore,
+  receiverOf,
+  RULES_3X15,
+  serverOf,
+  winnerOf,
+  type Pair,
+  type RuleSet,
+  type Score,
+  type Side,
+  type Turn,
+} from './sim/match/rules.ts';
 export { NavGrid, type Point } from './sim/movement/pathfinding.ts';
 export {
   DEFAULT_LOOK,
