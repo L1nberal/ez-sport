@@ -11,13 +11,13 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 - [x] **FND-01**: The game runs from a modular project (client, server, shared simulation) with a one-command dev server and production build
 - [ ] **FND-02**: Game speed is identical on 60 Hz and 120 Hz displays, and does not jump after the tab is backgrounded
-- [ ] **FND-03**: Every third-party 3D asset has a recorded licence, and a credits screen lists them
+- [x] **FND-03**: Every third-party 3D asset has a recorded licence, and a credits screen lists them
 - [x] **FND-04**: The whole interface is in Vietnamese
 
 ### World
 
 - [x] **WLD-01**: Player can walk the rebuilt campus with everything from the prototype present: plaza, fountain with trophy, two gates, fence, three arenas, two snack stalls, trees
-- [ ] **WLD-02**: The Đà Nẵng backdrop is present: two roads with moving cars, Sông Hàn with cruise boats, Cầu Rồng breathing fire, five named towers, Sun Wheel — with Cầu Rồng and the Sun Wheel rebuilt at visibly higher detail
+- [x] **WLD-02**: The Đà Nẵng backdrop is present: two roads with moving cars, Sông Hàn with cruise boats, Cầu Rồng breathing fire, five named towers, Sun Wheel — with Cầu Rồng and the Sun Wheel rebuilt at visibly higher detail
 - [ ] **WLD-03**: The world looks clearly better than the prototype: modelled props, soft shadows across the campus, reflective water, tuned lighting
 - [x] **WLD-04**: Player can switch between day, sunset and night, and each changes the sky, light colour, sun position and building lights
 - [x] **WLD-05**: Player cannot walk through buildings, trees, stalls, fences or other solid objects, and cannot leave the playable area
@@ -138,10 +138,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 |-------------|-------|--------|
 | FND-01 | Phase 1 | Complete |
 | FND-02 | Phase 1 | Pending |
-| FND-03 | Phase 2 | Pending |
+| FND-03 | Phase 2 | Complete |
 | FND-04 | Phase 1 | Complete |
 | WLD-01 | Phase 1 | Complete |
-| WLD-02 | Phase 2 | Pending |
+| WLD-02 | Phase 2 | Complete |
 | WLD-03 | Phase 2 | Pending |
 | WLD-04 | Phase 2 | Complete |
 | WLD-05 | Phase 1 | Complete |
