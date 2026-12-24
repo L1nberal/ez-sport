@@ -1,7 +1,7 @@
 import { BACKDROP } from '@racket/shared';
 import { Group, TorusGeometry } from 'three';
 import { PALETTE } from './palette.ts';
-import { ball, box, rod, Shapes } from './stage.ts';
+import { ball, box, rod, Shapes, withStandIn } from './stage.ts';
 
 const { promenade, southPavement } = BACKDROP;
 
@@ -39,7 +39,7 @@ function bicycle(s: Shapes, color: number): void {
 export function buildProps(): Group {
   const group = new Group();
   group.name = 'props';
-  for (const [side, edge] of [[promenade, 1], [southPavement, -1]] as const) {
+  const line = (side: typeof promenade | typeof southPavement, edge: 1 | -1) => {
     const s = new Shapes();
     for (let i = -7; i <= 7; i++) {
       const x = i * 12 + (edge > 0 ? 9 : 8.6);
@@ -52,7 +52,8 @@ export function buildProps(): Group {
       else planter(place(0, edge * 1.5), PALETTE.white);
       if (kind === 1) bin(place(1.6, edge * 1.5));
     }
-    group.add(s.build('street-props', false));
-  }
+    return s.build('street-props', false);
+  };
+  group.add(withStandIn('sparse', () => line(promenade, 1)), withStandIn('sparse', () => line(southPavement, -1)));
   return group;
 }

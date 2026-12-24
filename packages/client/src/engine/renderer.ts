@@ -3,6 +3,7 @@ import {
   HalfFloatType,
   PCFShadowMap,
   type PerspectiveCamera,
+  type Object3D,
   type Scene,
   SRGBColorSpace,
   Vector2,
@@ -13,6 +14,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import type { Detail } from './detail.ts';
 import type { Quality } from './quality.ts';
 
 export interface View {
@@ -21,11 +23,13 @@ export interface View {
   /** Takes effect with the next frame, so the picture never flashes. */
   resize(width: number, height: number): void;
   render(): void;
+  /** Pixels for each point of the screen, and how often the shadows are drawn. */
+  setDetail(detail: Pick<Detail, 'pixelRatio' | 'shadowEvery'>): void;
   dispose(): void;
   /** How bright the picture is, and how far bright spots spread. */
   setLight(exposure: number, bloom: number): void;
   /** Prepares shaders, textures and shadows, so nothing stutters later. */
-  warmUp(): Promise<void>;
+  warmUp(...worlds: (() => void)[]): Promise<void>;
 }
 
 /** Draws one scene to a canvas. */
@@ -47,12 +51,16 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
     composer.addPass(new OutputPass());
   }
 
-  let wanted: { width: number; height: number } | null = null;
+  let size = { width: 1, height: 1 };
+  let stale = true;
+  let pixelRatio = quality.maxPixelRatio;
+  let shadowEvery = 1;
+  let frames = 0;
   const fit = () => {
-    if (!wanted) return;
-    const { width, height } = wanted;
-    wanted = null;
-    const ratio = Math.min(window.devicePixelRatio, quality.maxPixelRatio);
+    if (!stale) return;
+    stale = false;
+    const { width, height } = size;
+    const ratio = Math.min(window.devicePixelRatio, pixelRatio);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     composer?.setPixelRatio(ratio);
@@ -64,6 +72,7 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
   const render = () => {
     fit();
     renderer.info.reset();
+    if (shadowEvery > 1) renderer.shadowMap.needsUpdate = frames++ % shadowEvery === 0;
     if (composer) composer.render();
     else renderer.render(scene, camera);
   };
@@ -72,7 +81,14 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
     canvas,
     renderer,
     resize(width, height) {
-      wanted = { width, height };
+      size = { width, height };
+      stale = true;
+    },
+    setDetail(detail) {
+      stale ||= detail.pixelRatio !== pixelRatio;
+      pixelRatio = detail.pixelRatio;
+      shadowEvery = detail.shadowEvery;
+      renderer.shadowMap.autoUpdate = shadowEvery === 1;
     },
     render,
     setLight(exposure, bloom) {
@@ -84,13 +100,29 @@ export function createView(canvas: HTMLCanvasElement, scene: Scene, camera: Pers
       renderer.dispose();
       renderer.forceContextLoss(); // browsers allow only a few contexts at a time
     },
-    async warmUp() {
+    async warmUp(...worlds) {
       fit();
       // Shaders differ between drawing to the bloom buffer and to the screen.
       renderer.setRenderTarget(composer?.readBuffer ?? null);
       const compiled = renderer.compileAsync(scene, camera);
       renderer.setRenderTarget(null);
       await compiled;
+      // Shapes and pictures reach the graphics card when they are first drawn, so draw everything once,
+      // also what is hidden or behind the camera now.
+      const hidden: Object3D[] = [];
+      const culled: Object3D[] = [];
+      for (const change of [() => {}, ...worlds]) {
+        change();
+        scene.traverse((o) => {
+          if (o.frustumCulled) culled.push(o);
+          if (!o.visible) hidden.push(o);
+          o.frustumCulled = false;
+          o.visible = true;
+        });
+        render();
+        for (const o of culled.splice(0)) o.frustumCulled = true;
+        for (const o of hidden.splice(0)) o.visible = false;
+      }
       render();
     },
   };

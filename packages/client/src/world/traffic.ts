@@ -15,7 +15,7 @@ import {
 import type { AssetId } from '../assets/manifest.ts';
 import { loadModel } from '../assets/models.ts';
 import { PALETTE } from './palette.ts';
-import { ambientLight, type Animate, ball, box, type Finish, finishMaterial, lampLevel, mirrored, rod, Shapes } from './stage.ts';
+import { ambientLight, type Animate, ball, box, type Finish, finishMaterial, lampLevel, mirrored, onDetail, rod, Shapes } from './stage.ts';
 import { BOATS, TRAFFIC_END, trafficPosition, type Vehicle, type VehicleKind, VEHICLES } from './trafficPlan.ts';
 
 /** What a vehicle looks like: a body, and lamps that shine after dark. */
@@ -175,6 +175,13 @@ class Fleet {
     });
   }
 
+  show(index: number, on: boolean): void {
+    for (const { mesh, slots } of this.#parts) {
+      const slot = slots[index];
+      if (slot !== null && slot !== undefined) mesh.setVisibleAt(slot, on);
+    }
+  }
+
   place(index: number, matrix: Matrix4): void {
     for (const { mesh, slots } of this.#parts) {
       const slot = slots[index];
@@ -250,9 +257,15 @@ export function buildTraffic(): Traffic {
         gl_FragColor = vec4(vec3(0.92, 0.98, 1.0) * ambient, (arm * 0.8 + churn * 0.6) * smoothstep(1.0, 0.25, behind));`, false);
   group.add(cars.group, beams, wakes);
 
+  /** Every second vehicle leaves when the world is plain, but only far away in the haze. */
+  let half = false;
+  onDetail('plain', (on) => (half = on));
+  const gone = VEHICLES.map(() => false);
+
   const use = () => {
     cars.use(looks);
     boats.use(looks);
+    gone.forEach((is, i) => is && cars.show(i, false));
     mirrored(boats.group);
   };
   use();
@@ -268,7 +281,9 @@ export function buildTraffic(): Traffic {
     now = time;
     VEHICLES.forEach((v, i) => {
       const p = trafficPosition(v, time);
-      size.setScalar(Math.min(1, Math.max(0.001, (TRAFFIC_END - Math.abs(p.x)) / 6))); // nobody pops up in the haze
+      const away = TRAFFIC_END - Math.abs(p.x);
+      if (i % 2 === 1 && gone[i] !== half && (away < 8 || time < 1)) cars.show(i, !(gone[i] = half));
+      size.setScalar(gone[i] ? 0 : Math.min(1, Math.max(0.001, away / 6))); // nobody pops up in the haze
       angles.set(0, p.facing, v.kind.startsWith('bike') ? Math.sin(time * 1.3 + v.drift) * 0.035 : 0);
       matrix.compose(at.set(p.x, 0.03, p.z), turn.setFromEuler(angles), size);
       cars.place(i, matrix);

@@ -3,7 +3,7 @@ import { Group, Matrix4 } from 'three';
 import { vi } from '../i18n/vi.ts';
 import { PALETTE } from './palette.ts';
 import { createSign, createTwoSidedSign } from './signs.ts';
-import { ball, box, matrixOf, repeat, rod, Shapes } from './stage.ts';
+import { ball, box, matrixOf, repeat, rod, seeThroughGroup, Shapes, simpler } from './stage.ts';
 
 export function buildFence(): Group {
   const group = new Group();
@@ -27,16 +27,18 @@ export function buildFence(): Group {
     for (let i = 0; i < count; i++) bars.push(matrixOf(at((i + 0.5) / count)));
   }
 
-  const pillar = new Shapes()
+  const pillar = () => new Shapes()
     .add(box(0.74, 2.5, 0.74, 0.1), PALETTE.cream, { y: 1.25 })
-    .add(box(0.86, 0.2, 0.86, 0.07), PALETTE.terracotta, { y: 2.5 });
-  group.add(repeat(pillar.geometry(), 'matte', pillars, true));
-  const cap = new Shapes().add(ball(0.26, 14), PALETTE.gold, { y: 2.82 }, 'metal');
-  group.add(repeat(cap.geometry('metal'), 'metal', pillars, false));
-  const bar = new Shapes()
+    .add(box(0.86, 0.2, 0.86, 0.07), PALETTE.terracotta, { y: 2.5 })
+    .geometry();
+  group.add(repeat(pillar(), 'matte', pillars, true, ['plain', simpler(pillar)]));
+  const cap = () => new Shapes().add(ball(0.26, 14), PALETTE.gold, { y: 2.82 }, 'metal').geometry('metal');
+  group.add(repeat(cap(), 'metal', pillars, false, ['plain', simpler(cap)]));
+  const bar = () => new Shapes()
     .add(rod(0.035, 0.035, 1.5, 6), PALETTE.iron, { y: 1.5 })
-    .add(ball(0.075, 6), PALETTE.gold, { y: 2.26 });
-  group.add(repeat(bar.geometry(), 'matte', bars, true));
+    .add(ball(0.075, 6), PALETTE.gold, { y: 2.26 })
+    .geometry();
+  group.add(repeat(bar(), 'matte', bars, true, ['plain', simpler(bar)]));
 
   for (const gate of CAMPUS.gates) {
     const south = gate.z > 0;
@@ -72,6 +74,6 @@ export function buildFence(): Group {
     sign.position.set(0, gate.height + 0.8, gate.z);
     group.add(sign);
   }
-  group.add(shapes.build('fence-and-gates'));
+  group.add(seeThroughGroup(shapes.build('fence-and-gates')));
   return group;
 }

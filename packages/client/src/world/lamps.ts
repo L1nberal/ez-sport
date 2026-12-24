@@ -16,7 +16,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Quality } from '../engine/quality.ts';
 import { PALETTE } from './palette.ts';
-import { ball, lampLevel, rod, Shapes } from './stage.ts';
+import { ball, lampLevel, rod, seeThroughGroup, Shapes, withStandIn } from './stage.ts';
 
 const WARM = 0xffb45e;
 const POLE = 3.7;
@@ -135,40 +135,43 @@ export function halos(places: readonly (readonly [x: number, y: number, z: numbe
 export function buildLamps(quality: Quality): Group {
   const group = new Group();
   group.name = 'lamps';
-  const s = new Shapes();
-  for (const { x, z } of CAMPUS.lamps) {
-    const lamp = s.at({ x, z });
-    lamp.add(rod(0.2, 0.26, 0.36, 12), PALETTE.iron, { y: 0.18 });
-    lamp.add(rod(0.055, 0.085, POLE, 10), PALETTE.iron, { y: POLE / 2 });
-    lamp.add(rod(0.2, 0.09, 0.16, 12), PALETTE.gold, { y: POLE });
-    lamp.add(ball(0.3, 16), PALETTE.cream, { y: POLE + 0.32 }, 'lamp');
-    lamp.add(rod(0.05, 0.24, 0.16, 12), PALETTE.iron, { y: POLE + 0.62 });
-  }
-
-  // Bulbs hang between neighbours around the plaza.
-  const ring = CAMPUS.lamps
-    .filter((l) => Math.hypot(l.x, l.z) < CAMPUS.plaza.radius + 2)
-    .sort((a, b) => Math.atan2(a.x, a.z) - Math.atan2(b.x, b.z));
-  const [from, to, here, before] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
-  ring.forEach((lamp, i) => {
-    const next = ring[(i + 1) % ring.length]!;
-    from.set(lamp.x, POLE, lamp.z);
-    to.set(next.x, POLE, next.z);
-    const length = from.distanceTo(to);
-    const count = Math.round(length / 1.05);
-    before.copy(from);
-    for (let j = 1; j <= count; j++) {
-      const t = j / count;
-      here.lerpVectors(from, to, t);
-      here.y -= 4 * t * (1 - t) * length * 0.045;
-      const wire = before.distanceTo(here);
-      s.at({ x: (here.x + before.x) / 2, y: (here.y + before.y) / 2, z: (here.z + before.z) / 2, ry: Math.atan2(here.x - before.x, here.z - before.z) })
-        .add(rod(0.012, 0.012, wire, 4), PALETTE.woodDark, { rx: Math.PI / 2 + Math.asin((before.y - here.y) / wire) }, 'matte', 0);
-      if (j < count) s.add(ball(0.085, 8), j % 3 === 0 ? 0xffc27a : PALETTE.warmLight, { x: here.x, y: here.y - 0.11, z: here.z }, 'glow');
-      before.copy(here);
+  const garden = () => {
+    const s = new Shapes();
+    for (const { x, z } of CAMPUS.lamps) {
+      const lamp = s.at({ x, z });
+      lamp.add(rod(0.2, 0.26, 0.36, 12), PALETTE.iron, { y: 0.18 });
+      lamp.add(rod(0.055, 0.085, POLE, 10), PALETTE.iron, { y: POLE / 2 });
+      lamp.add(rod(0.2, 0.09, 0.16, 12), PALETTE.gold, { y: POLE });
+      lamp.add(ball(0.3, 16), PALETTE.cream, { y: POLE + 0.32 }, 'lamp');
+      lamp.add(rod(0.05, 0.24, 0.16, 12), PALETTE.iron, { y: POLE + 0.62 });
     }
-  });
-  group.add(s.build('garden-lamps'), lightPools(POOLS));
+
+    // Bulbs hang between neighbours around the plaza.
+    const ring = CAMPUS.lamps
+      .filter((l) => Math.hypot(l.x, l.z) < CAMPUS.plaza.radius + 2)
+      .sort((a, b) => Math.atan2(a.x, a.z) - Math.atan2(b.x, b.z));
+    const [from, to, here, before] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+    ring.forEach((lamp, i) => {
+      const next = ring[(i + 1) % ring.length]!;
+      from.set(lamp.x, POLE, lamp.z);
+      to.set(next.x, POLE, next.z);
+      const length = from.distanceTo(to);
+      const count = Math.round(length / 1.05);
+      before.copy(from);
+      for (let j = 1; j <= count; j++) {
+        const t = j / count;
+        here.lerpVectors(from, to, t);
+        here.y -= 4 * t * (1 - t) * length * 0.045;
+        const wire = before.distanceTo(here);
+        s.at({ x: (here.x + before.x) / 2, y: (here.y + before.y) / 2, z: (here.z + before.z) / 2, ry: Math.atan2(here.x - before.x, here.z - before.z) })
+          .add(rod(0.012, 0.012, wire, 4), PALETTE.woodDark, { rx: Math.PI / 2 + Math.asin((before.y - here.y) / wire) }, 'matte', 0);
+        if (j < count) s.add(ball(0.085, 8), j % 3 === 0 ? 0xffc27a : PALETTE.warmLight, { x: here.x, y: here.y - 0.11, z: here.z }, 'glow');
+        before.copy(here);
+      }
+    });
+    return s.build('garden-lamps');
+  };
+  group.add(seeThroughGroup(withStandIn('plain', garden)), lightPools(POOLS));
   if (!quality.bloom) {
     group.add(halos([
       ...CAMPUS.lamps.map((l) => [l.x, POLE + 0.32, l.z, 1.5] as const),

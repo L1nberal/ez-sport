@@ -3,7 +3,7 @@ import { Group, InstancedMesh, LatheGeometry, type Matrix4, PlaneGeometry, Vecto
 import { vi } from '../i18n/vi.ts';
 import { PALETTE } from './palette.ts';
 import { createSign } from './signs.ts';
-import { ball, box, finishMaterial, matrixOf, mirrored, rod, scatter, Shapes } from './stage.ts';
+import { ball, box, finishMaterial, matrixOf, mirrored, onDetail, rod, scatter, Shapes } from './stage.ts';
 
 type Tower = (typeof BACKDROP.towers)[number];
 const find = (id: Tower['id']) => BACKDROP.towers.find((t) => t.id === id)!;
@@ -163,6 +163,8 @@ export function buildSkyline(): Group {
 
   // Many simple houses behind, paler with distance.
   const random = scatter(5150);
+  const farRow = new Shapes();
+  const farWindows = new Windows();
   const walls = [0xf3dfc6, 0xd9e6ee, 0xf0c9b4, 0xcfe0d2, 0xe6dcee, 0xf7edd9];
   for (let i = 0; i < 46; i++) {
     const row = i % 2;
@@ -170,9 +172,10 @@ export function buildSkyline(): Group {
     const z = -142 - row * 17 - random() * 6;
     const [w, d] = [8 + random() * 7, 8 + random() * 5];
     const h = 9 + random() * (row ? 27 : 17);
-    s.add(box(w, h, d, 0.1), walls[Math.floor(random() * walls.length)]!, { x, y: h / 2, z });
-    if (random() > 0.4) s.add(box(w * 0.4, 1.8, d * 0.4, 0.1), PALETTE.white, { x: x + w * 0.15, y: h + 0.8, z });
-    windows.wall(x, z, 0, d / 2 + 0.08, w - 1.5, 2, h - 1, Math.max(2, Math.round(w / 3.4)), Math.max(2, Math.round(h / 3.6)), 0.45);
+    const [into, panes] = row ? [farRow, farWindows] : [s, windows];
+    into.add(box(w, h, d, 0.1), walls[Math.floor(random() * walls.length)]!, { x, y: h / 2, z });
+    if (random() > 0.4) into.add(box(w * 0.4, 1.8, d * 0.4, 0.1), PALETTE.white, { x: x + w * 0.15, y: h + 0.8, z });
+    panes.wall(x, z, 0, d / 2 + 0.08, w - 1.5, 2, h - 1, Math.max(2, Math.round(w / 3.4)), Math.max(2, Math.round(h / 3.6)), 0.45);
   }
 
   // Sơn Trà, the green mountain at the end of the city.
@@ -180,7 +183,9 @@ export function buildSkyline(): Group {
     s.add(ball(1, 24), color, { x, y: -6, z, scale: [w, h, 30] });
   }
 
-  group.add(s.build('towers', false), windows.build());
+  const behind = new Group().add(farRow.build('far-row', false), farWindows.build());
+  onDetail('sparse', (on) => (behind.visible = !on));
+  group.add(s.build('towers', false), windows.build(), behind);
   group.add(
     sign('hanh-chinh', 13, 2.6, '#1f5f86', '#d9f3ff', 5.2, 10),
     sign('novotel', 11.5, 2.5, '#17407c', '#9fd4ff', find('novotel').height + 0.2, 5.5),

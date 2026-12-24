@@ -3,7 +3,7 @@ import { BufferAttribute, type BufferGeometry, Color, Group, type Matrix4, Mesh,
 import type { Quality } from '../engine/quality.ts';
 import { halos, lightPools, type Pool } from './lamps.ts';
 import { PALETTE } from './palette.ts';
-import { ball, box, matrixOf, mirrored, repeat, rod, scatter, Shapes } from './stage.ts';
+import { ball, box, fewer, matrixOf, mirrored, repeat, rod, scatter, Shapes, simpler } from './stage.ts';
 
 const { roads, promenade, southPavement, river } = BACKDROP;
 /** Details are drawn this far to each side. Beyond it they would vanish in the haze. */
@@ -30,7 +30,7 @@ function addRoad(s: Shapes, road: (typeof roads)[number]): void {
 
 /** A long palm leaf that rises, then bends down. Drawn once for each side. */
 function leaf(length: number, under: boolean): BufferGeometry {
-  const geometry = new PlaneGeometry(1, 1, 2, 7);
+  const geometry = new PlaneGeometry(1, 1, 2, fewer(7, 3));
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) {
     const across = position.getX(i) * 2;
@@ -100,10 +100,12 @@ export function buildStreets(quality: Quality): Group {
 
   const posts: Matrix4[] = [];
   for (let x = -REACH; x <= REACH; x += 2) posts.push(matrixOf({ x, y: promenade.height, z: edge + 0.35 }));
-  const post = new Shapes()
-    .add(rod(0.07, 0.11, 1.1, 8), PALETTE.white, { y: 0.55 })
-    .add(ball(0.12, 6), PALETTE.gold, { y: 1.24 }, 'matte', 0);
-  group.add(repeat(post.geometry(), 'matte', posts));
+  const post = () =>
+    new Shapes()
+      .add(rod(0.07, 0.11, 1.1, 8), PALETTE.white, { y: 0.55 })
+      .add(ball(0.12, 6), PALETTE.gold, { y: 1.24 }, 'matte', 0)
+      .geometry();
+  group.add(repeat(post(), 'matte', posts, false, ['sparse', simpler(post)]));
 
   // Quay walls on both banks, seen above the water and in it.
   const walls = new Shapes();
@@ -121,15 +123,16 @@ export function buildStreets(quality: Quality): Group {
     lamps.push({ x, z: edge + 1, far: false }, { x, z: southPavement.z + 1.4, far: false });
     lamps.push({ x: x + 5, z: river.z - river.depth / 2 - 2, far: true });
   }
-  const stand = new Shapes()
+  const stand = () => new Shapes()
     .add(rod(0.16, 0.22, 0.5, 8), PALETTE.iron, { y: 0.25 })
     .add(rod(0.05, 0.08, LAMP_HEIGHT, 8), PALETTE.iron, { y: LAMP_HEIGHT / 2 })
     .add(rod(0.04, 0.04, 1.3, 6), PALETTE.iron, { y: LAMP_HEIGHT - 0.35, rx: Math.PI / 2 })
-    .add(rod(0.05, 0.2, 0.14, 10), PALETTE.gold, { y: LAMP_HEIGHT + 0.05 });
+    .add(rod(0.05, 0.2, 0.14, 10), PALETTE.gold, { y: LAMP_HEIGHT + 0.05 })
+    .geometry();
   const light = new Shapes();
   for (const z of [-0.65, 0.65]) light.add(ball(0.27, 8), PALETTE.cream, { y: LAMP_HEIGHT - 0.62, z }, 'lamp');
   const places = lamps.map((l) => matrixOf({ x: l.x, z: l.z, y: 0.1 }));
-  group.add(repeat(stand.geometry(), 'matte', places), mirrored(repeat(light.geometry('lamp'), 'lamp', places)));
+  group.add(repeat(stand(), 'matte', places, false, ['sparse', simpler(stand)]), mirrored(repeat(light.geometry('lamp'), 'lamp', places)));
   const pools: Pool[] = lamps.filter((l) => !l.far).map((l) => ({ x: l.x, z: l.z, r: 6.5, y: promenade.height + 0.03 }));
   group.add(lightPools(pools));
   if (!quality.bloom) group.add(halos(lamps.map((l) => [l.x, LAMP_HEIGHT - 0.5, l.z, l.far ? 2.4 : 1.7])));
@@ -144,7 +147,7 @@ export function buildStreets(quality: Quality): Group {
     palms.push(matrixOf({ x: x + 4, y: southPavement.height, z: southPavement.z + 1.5, ry: random() * 6.3, scale: 0.9 + random() * 0.3 }));
     seats.push(matrixOf({ x: x + 3, y: promenade.height, z: promenade.z - 0.5 }));
   }
-  group.add(repeat(palm(), 'matte', palms), repeat(bench(), 'matte', seats));
+  group.add(repeat(palm(), 'matte', palms, false, ['sparse', simpler(palm)]), repeat(bench(), 'matte', seats, false, ['sparse', simpler(bench)]));
   return group;
 }
 

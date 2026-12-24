@@ -15,7 +15,7 @@ import {
 } from 'three';
 import { moodLight } from './mood.ts';
 import { PALETTE } from './palette.ts';
-import { ambientLight, type Animate, ball, scatter, Shapes } from './stage.ts';
+import { ambientLight, type Animate, ball, onDetail, scatter, Shapes, simpler, standIn } from './stage.ts';
 
 const lathe = (points: readonly (readonly [number, number])[], sides = 48) =>
   new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides);
@@ -117,6 +117,8 @@ export function buildFountain(): { group: Group; animate: Animate } {
   );
   dropMesh.instanceMatrix.setUsage(DynamicDrawUsage);
   dropMesh.frustumCulled = false;
+  standIn(dropMesh, 'plain', simpler(() => ball(1, 7)));
+  onDetail('plain', (on) => (dropMesh.count = on ? drops.length / 2 : drops.length));
   group.add(dropMesh);
 
   const helper = new Object3D();

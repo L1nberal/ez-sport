@@ -1,5 +1,5 @@
 import { CAMPUS, type Look } from '@racket/shared';
-import { Group, type PerspectiveCamera } from 'three';
+import { Group, type Object3D, type PerspectiveCamera } from 'three';
 import type { Quality } from '../engine/quality.ts';
 import { vi } from '../i18n/vi.ts';
 import { buildArenas } from './arenas.ts';
@@ -15,7 +15,7 @@ import { buildProps } from './props.ts';
 import { buildRiver } from './river.ts';
 import { buildSkyline } from './skyline.ts';
 import { buildStalls } from './stalls.ts';
-import type { Animate } from './stage.ts';
+import { type Animate, onDetail } from './stage.ts';
 import { buildStreets } from './streets.ts';
 import { buildSunWheel } from './sunWheel.ts';
 import { buildTraffic } from './traffic.ts';
@@ -46,6 +46,8 @@ export interface Campus {
   readonly group: Group;
   /** Tells the river which camera looks at it. */
   watch(camera: PerspectiveCamera): void;
+  /** Width of the picture in the river, or 0 for none. */
+  setMirror(width: number): void;
   /** Fetches the models that are not needed to start. Never fails; simple shapes stay instead. */
   loadModels(): Promise<void>;
   readonly people: readonly Person[];
@@ -84,8 +86,17 @@ export function buildCampus(quality: Quality): Campus {
   for (const n of CAMPUS.npcs) place(n.name, LOBBY_LOOKS[n.id], n.x, n.z, Math.atan2(CAMPUS.spawn.x - n.x, CAMPUS.spawn.z - n.z));
   for (const s of CAMPUS.stalls) place(vi.sellers[s.id], SELLER_LOOKS[s.id], s.x, s.z - 1.4, 0);
 
+  // When the world is plain, only the player casts a shadow.
+  const casting: Object3D[] = [];
+  group.traverse((o) => void (o.castShadow && casting.push(o)));
+  onDetail('plain', (on) => {
+    for (const o of casting) o.castShadow = !on;
+    for (const { chibi } of people) chibi.setPlain(on);
+  });
+
   return {
     group,
+    setMirror: river.setMirror,
     watch: river.watch,
     loadModels: traffic.loadModels,
     people,

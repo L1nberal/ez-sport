@@ -13,7 +13,8 @@ export interface Blocker {
 }
 
 const DISTANCE = 13.5;
-const CLOSEST = 1.4;
+/** With a wall closer than this the camera goes into it: walls are only drawn from outside. */
+const CLOSEST = 4;
 /** Below zero the camera sinks to the ground and looks up at the sky and the towers. */
 const MIN_PITCH = -0.25;
 const MAX_PITCH = 1.15;
@@ -184,6 +185,11 @@ export class FollowCamera {
     this.#place();
   }
 
+  /** 0..1: how far the camera is inside a wall. Buildings open up in front of the player then. */
+  inside = 0;
+
+  #toWall = Infinity;
+
   #height(): number {
     return 3 + this.#pitch.value * 8;
   }
@@ -197,18 +203,20 @@ export class FollowCamera {
       if (this.#height() > height + 1) continue;
       share = Math.min(share, entry(player.x, player.z, endX, endZ, solid, WALL_GAP));
     }
+    this.#toWall = share < 1 ? share * DISTANCE : Infinity;
     return Math.max(CLOSEST, share * DISTANCE);
   }
 
   #place(): void {
     const back = this.#distance.value;
+    this.inside = Math.min(1, Math.max(0, (back - this.#toWall) * 2));
     this.position.x = this.#x.value + Math.sin(this.#yaw.value) * back;
     // With a wall close behind, come down over the shoulder and look ahead instead of straight down.
     const closeness = 1 - back / DISTANCE;
     const above = this.#height() - LOOK_HEIGHT;
     this.position.y = this.#y.value + LOOK_HEIGHT + above * (1 - 0.55 * closeness * closeness);
     this.position.z = this.#z.value + Math.cos(this.#yaw.value) * back;
-    const ahead = 7 * closeness * closeness;
+    const ahead = 2.6 * closeness * closeness; // the player stays in the picture
     this.lookAt.x = this.#x.value - Math.sin(this.#yaw.value) * ahead;
     this.lookAt.y = this.#y.value + LOOK_HEIGHT + Math.max(0, -this.#pitch.value) * 6;
     this.lookAt.z = this.#z.value - Math.cos(this.#yaw.value) * ahead;

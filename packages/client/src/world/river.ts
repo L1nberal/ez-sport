@@ -79,7 +79,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   #include <fog_pars_fragment>
   uniform sampler2D waves, tDiffuse;
-  uniform float time, showTime, fire, level, stars;
+  uniform float time, showTime, fire, level, stars, mirrorShare;
   uniform vec3 deep, shallow, ambient, haze, middle, top, sunColor, sunDirection;
   uniform vec4 towers[TOWERS]; // x, half the width, height, z
   varying vec3 vWorld;
@@ -94,6 +94,39 @@ const fragmentShader = /* glsl */ `
   vec3 skyAt(vec3 d) {
     float up = max(d.y, 0.0);
     return mix(mix(haze, middle, smoothstep(0.0, 0.16, up)), top, smoothstep(0.12, 0.7, up));
+  }
+
+  /** What the water shows without a second drawing of the scene. */
+  vec3 seenAlong(vec3 ray) {
+    // No second drawing of the scene: meet the towers with a ray instead.
+    vec3 seen = skyAt(ray);
+    for (int i = 0; i < TOWERS; i++) {
+      vec4 tower = towers[i];
+      vec3 hit = vWorld + ray * ((tower.w - vWorld.z) / min(ray.z, -0.01));
+      float inside = smoothstep(1.2, -0.6, abs(hit.x - tower.x) - tower.y) * smoothstep(1.5, -1.5, hit.y - tower.z);
+      float rows = 0.55 + 0.45 * sin(hit.y * 2.1);
+      vec3 wall = mix(vec3(0.62, 0.72, 0.8) * ambient, haze, 0.35) + vec3(1.0, 0.56, 0.2) * level * rows * 0.75;
+      seen = mix(seen, wall, inside * 0.85);
+    }
+    // Lamps along the far bank draw long lines.
+    vec3 bank = vWorld + ray * ((-118.0 - vWorld.z) / min(ray.z, -0.01));
+    float lamp = smoothstep(0.86, 1.0, cos((bank.x + 1.0) * 0.5236)) * smoothstep(9.0, 3.0, bank.y);
+    seen += vec3(1.0, 0.6, 0.25) * lamp * level * 0.9;
+    // The Sun Wheel, then the dragon and its deck in front of everything.
+    vec3 wheel = vWorld + ray * ((WHEEL.z - vWorld.z) / min(ray.z, -0.01));
+    float rim = abs(distance(wheel.xy, WHEEL.xy) - WHEEL_RADIUS);
+    seen = mix(seen, mix(ambient, vec3(1.6, 0.5, 0.5), level), smoothstep(1.6, 0.4, rim) * 0.8);
+    if (vWorld.z > BRIDGE_Z) {
+      vec3 hit = vWorld + ray * ((BRIDGE_Z - vWorld.z) / min(ray.z, -0.01));
+      float along = clamp((hit.x + 66.0) / 116.16, 0.0, 1.0);
+      float body = 4.8 + (5.6 + 2.6 * sin(along * 3.1416)) * (0.5 - 0.5 * cos(along * 31.416));
+      float inside = smoothstep(2.2, 1.0, abs(hit.y - body)) * smoothstep(74.0, 70.0, abs(hit.x));
+      vec3 gold = vec3(1.0, 0.62, 0.16) * ambient + dragonLight(hit.x, showTime) * level * 1.1;
+      seen = mix(seen, gold, inside * 0.9);
+      float deck = smoothstep(1.0, 0.5, abs(hit.y - 6.2)) * smoothstep(100.0, 85.0, abs(hit.x));
+      seen = mix(seen, vec3(0.8, 0.74, 0.66) * ambient + vec3(1.0, 0.56, 0.2) * level, deck * 0.9);
+    }
+    return seen;
   }
 
   void main() {
@@ -114,36 +147,10 @@ const fragmentShader = /* glsl */ `
     ray.y = abs(ray.y);
     #ifdef MIRROR
       vec2 uv = vMirror.xy / vMirror.w + vec2(n.x * 0.3, n.y * 0.7);
-      vec3 seen = texture2D(tDiffuse, clamp(uv, 0.002, 0.998)).rgb;
+      vec3 seen = mirrorShare > 0.0 ? texture2D(tDiffuse, clamp(uv, 0.002, 0.998)).rgb : vec3(0.0);
+      if (mirrorShare < 1.0) seen = mix(seenAlong(ray), seen, mirrorShare);
     #else
-      // No second drawing of the scene: meet the towers with a ray instead.
-      vec3 seen = skyAt(ray);
-      for (int i = 0; i < TOWERS; i++) {
-        vec4 tower = towers[i];
-        vec3 hit = vWorld + ray * ((tower.w - vWorld.z) / min(ray.z, -0.01));
-        float inside = smoothstep(1.2, -0.6, abs(hit.x - tower.x) - tower.y) * smoothstep(1.5, -1.5, hit.y - tower.z);
-        float rows = 0.55 + 0.45 * sin(hit.y * 2.1);
-        vec3 wall = mix(vec3(0.62, 0.72, 0.8) * ambient, haze, 0.35) + vec3(1.0, 0.56, 0.2) * level * rows * 0.75;
-        seen = mix(seen, wall, inside * 0.85);
-      }
-      // Lamps along the far bank draw long lines.
-      vec3 bank = vWorld + ray * ((-118.0 - vWorld.z) / min(ray.z, -0.01));
-      float lamp = smoothstep(0.86, 1.0, cos((bank.x + 1.0) * 0.5236)) * smoothstep(9.0, 3.0, bank.y);
-      seen += vec3(1.0, 0.6, 0.25) * lamp * level * 0.9;
-      // The Sun Wheel, then the dragon and its deck in front of everything.
-      vec3 wheel = vWorld + ray * ((WHEEL.z - vWorld.z) / min(ray.z, -0.01));
-      float rim = abs(distance(wheel.xy, WHEEL.xy) - WHEEL_RADIUS);
-      seen = mix(seen, mix(ambient, vec3(1.6, 0.5, 0.5), level), smoothstep(1.6, 0.4, rim) * 0.8);
-      if (vWorld.z > BRIDGE_Z) {
-        vec3 hit = vWorld + ray * ((BRIDGE_Z - vWorld.z) / min(ray.z, -0.01));
-        float along = clamp((hit.x + 66.0) / 116.16, 0.0, 1.0);
-        float body = 4.8 + (5.6 + 2.6 * sin(along * 3.1416)) * (0.5 - 0.5 * cos(along * 31.416));
-        float inside = smoothstep(2.2, 1.0, abs(hit.y - body)) * smoothstep(74.0, 70.0, abs(hit.x));
-        vec3 gold = vec3(1.0, 0.62, 0.16) * ambient + dragonLight(hit.x, showTime) * level * 1.1;
-        seen = mix(seen, gold, inside * 0.9);
-        float deck = smoothstep(1.0, 0.5, abs(hit.y - 6.2)) * smoothstep(100.0, 85.0, abs(hit.x));
-        seen = mix(seen, vec3(0.8, 0.74, 0.66) * ambient + vec3(1.0, 0.56, 0.2) * level, deck * 0.9);
-      }
+      vec3 seen = seenAlong(ray);
     #endif
 
     vec3 water = mix(deep, shallow, 0.35 + n.x * 1.6 + n.y * 1.6) * ambient;
@@ -168,9 +175,12 @@ const fragmentShader = /* glsl */ `
   }`;
 
 /** Sông Hàn: moving water that shows the sky, the city and its lights. */
-export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; watch(camera: PerspectiveCamera): void } {
+export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; setMirror(width: number): void; watch(camera: PerspectiveCamera): void } {
   const { river, bridge, wheel } = BACKDROP;
   const time = { value: 0 };
+  /** 1: the drawn picture, 0: the simple one. Fades, so that nobody sees the change. */
+  const mirrorShare = { value: 1 };
+  let mirrorWidth = quality.mirror;
   const geometry = new PlaneGeometry(river.width, river.depth);
   const mirror = quality.mirror > 0 ? new Reflector(geometry, { textureWidth: quality.mirror, textureHeight: quality.mirror / 2, multisample: 4 }) : null;
   const own = mirror ? (mirror.material as ShaderMaterial).uniforms : null;
@@ -191,6 +201,7 @@ export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; wa
       ...(mirror && own ? { textureMatrix: own.textureMatrix!, tDiffuse: { value: mirror.getRenderTarget().texture } } : {}),
       waves: { value: waveTexture() },
       time,
+      mirrorShare,
       level: lampLevel,
       showTime,
       fire: fireLevel,
@@ -214,6 +225,7 @@ export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; wa
     const [view, seen] = [new Frustum(), new Matrix4()];
     const draw = mirror.onBeforeRender;
     mirror.onBeforeRender = (...args) => {
+      if (mirrorShare.value === 0) return;
       const camera = args[2];
       view.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (view.intersectsBox(surface)) draw.apply(mirror, args);
@@ -221,7 +233,15 @@ export function buildRiver(quality: Quality): { mesh: Mesh; animate: Animate; wa
   }
   return {
     mesh,
-    animate: (now) => void (time.value = now),
+    animate(now, dt) {
+      time.value = now;
+      const wanted = mirrorWidth > 0 ? 1 : 0;
+      mirrorShare.value = wanted > mirrorShare.value ? Math.min(1, mirrorShare.value + dt) : Math.max(wanted, mirrorShare.value - dt);
+    },
+    setMirror(width) {
+      mirrorWidth = width;
+      if (width > 0) mirror?.getRenderTarget().setSize(width, width / 2);
+    },
     watch(camera) {
       mirror?.getReflectionCamera(camera).layers.set(MIRROR_LAYER);
     },

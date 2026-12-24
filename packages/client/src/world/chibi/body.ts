@@ -2,7 +2,7 @@ import type { Look } from '@racket/shared';
 import { BufferAttribute, type BufferGeometry, LatheGeometry, TorusGeometry, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../palette.ts';
-import { ball, box, rod, Shapes } from '../stage.ts';
+import { ball, box, fewer, rod, Shapes } from '../stage.ts';
 import { HAIRS, SHIRTS } from './colors.ts';
 import { buildHair } from './hair.ts';
 import { type Joint, JOINTS, jointIndex } from './skeleton.ts';
@@ -48,13 +48,13 @@ function tube(points: readonly (readonly [number, number])[], sides = 14): Buffe
     const next = points[i + 1];
     rings.push(new Vector2(r, y));
     if (!next) return;
-    const extra = Math.floor(Math.abs(next[0] - y) / 0.045);
+    const extra = Math.floor(Math.abs(next[0] - y) / (0.09 / fewer(2, 1)));
     for (let k = 1; k <= extra; k++) {
       const t = k / (extra + 1);
       rings.push(new Vector2(r + (next[1] - r) * t, y + (next[0] - y) * t));
     }
   });
-  return new LatheGeometry(rings, sides);
+  return new LatheGeometry(rings, fewer(sides));
 }
 
 /** The whole character as one geometry, resting, with its bones' weights. At most 14,000 triangles. */
@@ -65,8 +65,8 @@ export function buildBody(look: Look): BufferGeometry {
 
   const torso = new Shapes()
     .add(tube([[0.64, 0], [0.655, 0.35], [0.76, 0.415], [1.02, 0.4], [1.2, 0.372], [1.32, 0.31], [1.41, 0.21], [1.43, 0]], 26), shirt, { scale: [1, 1, 0.86] }, 'matte', 0.22)
-    .add(new TorusGeometry(0.19, 0.05, 8, 22), trim, { y: 1.4, rx: Math.PI / 2 }, 'matte', 0)
-    .add(new TorusGeometry(0.41, 0.027, 8, 32), trim, { y: 0.88, rx: Math.PI / 2, scale: [1, 0.87, 1] }, 'matte', 0)
+    .add(new TorusGeometry(0.19, 0.05, fewer(8), fewer(22)), trim, { y: 1.4, rx: Math.PI / 2 }, 'matte', 0)
+    .add(new TorusGeometry(0.41, 0.027, fewer(8), fewer(32)), trim, { y: 0.88, rx: Math.PI / 2, scale: [1, 0.87, 1] }, 'matte', 0)
     .add(ball(0.415, 22), shorts, { y: 0.66, scale: [1, 0.52, 0.88] })
     // A small badge with a shuttlecock's round nose.
     .add(ball(0.055, 8), trim, { x: 0.15, y: 1.14, z: 0.305, ry: 0.45, rx: -0.2, scale: [1, 1, 0.35] }, 'matte', 0);
@@ -101,7 +101,7 @@ export function buildBody(look: Look): BufferGeometry {
     at.add(tube([[-0.45, 0.1], [-0.4, 0.115], [-0.25, 0.12], [-0.1, 0.125]]), PALETTE.skin, {}, 'matte', 0.08)
       .add(tube([[-0.17, 0.1], [-0.185, 0.19], [-0.15, 0.195], [0.02, 0.18], [0.09, 0.12], [0.11, 0]], 16), shorts, {}, 'matte', 0.12)
       .add(tube([[-0.47, 0.13], [-0.38, 0.132], [-0.365, 0.11]]), PALETTE.white, {}, 'matte', 0)
-      .add(new TorusGeometry(0.131, 0.012, 6, 18), shirt, { y: -0.395, rx: Math.PI / 2 }, 'matte', 0)
+      .add(new TorusGeometry(0.131, 0.012, fewer(6), fewer(18)), shirt, { y: -0.395, rx: Math.PI / 2 }, 'matte', 0)
       .add(box(0.27, 0.19, 0.42, 0.095), PALETTE.white, { y: -0.505, z: 0.06 }, 'matte', 0.05)
       .add(box(0.12, 0.05, 0.14, 0.02), shirt, { y: -0.415, z: 0.12, rx: 0.28 }, 'matte', 0)
       .add(box(0.285, 0.07, 0.435, 0.03), shirt, { y: -0.575, z: 0.06 }, 'matte', 0);

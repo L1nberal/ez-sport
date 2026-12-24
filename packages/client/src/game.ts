@@ -19,6 +19,7 @@ import { createColliderOutlines } from './engine/colliderOutlines.ts';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { type Blocker, FollowCamera } from './engine/followCamera.ts';
 import { STUDIO_ROOM, StudioView } from './engine/studioView.ts';
+import { DetailControl, detailLevels } from './engine/detail.ts';
 import { chooseQuality } from './engine/quality.ts';
 import { createLifecycle } from './engine/lifecycle.ts';
 import { createView, type View } from './engine/renderer.ts';
@@ -49,6 +50,7 @@ import { createChibi } from './world/chibi/index.ts';
 import { createNameTag } from './world/nameTag.ts';
 import { createRunMarker } from './world/runMarker.ts';
 import { loadFonts } from './world/signs.ts';
+import { playerAt, setWorldDetail, wallsOpen } from './world/stage.ts';
 import { addDaylight } from './world/sky.ts';
 
 /** Animation never jumps further than this, even after a long pause. */
@@ -77,6 +79,10 @@ export interface GameDebug {
   setNickname(name: string): void;
   readonly save: Save;
   setCoins(coins: number): void;
+  /** Level of detail: 0 is everything. */
+  readonly detail: number;
+  /** Keeps a level, or with null leaves the choice to the game again. */
+  setDetail(level: number | null): void;
   readonly blinking: boolean;
   /** Name tags that are close enough to be drawn. */
   readonly tags: number;
@@ -126,6 +132,20 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const avatar = createChibi(store.save.look);
   const tag = createNameTag(store.save.nickname, 'player');
   avatar.group.add(tag.sprite);
+  const levels = detailLevels(quality.name, window.devicePixelRatio);
+  const detail = new DetailControl(levels.length);
+  /** `?detail=2` keeps that level, for tests and for comparing. */
+  let pinned = params.has('detail') ? Math.min(Math.max(0, Math.trunc(Number(params.get('detail'))) || 0), levels.length - 1) : null;
+  const detailLevel = () => pinned ?? detail.level;
+  let shownPlain = false;
+  const applyDetail = () => {
+    const now = levels[detailLevel()]!;
+    view.setDetail(now);
+    campus.setMirror(now.mirror);
+    if (now.plain === shownPlain) return setWorldDetail(now);
+    shownPlain = now.plain;
+    daylight.swapShadows(() => setWorldDetail(levels[detailLevel()]!));
+  };
   const marker = createRunMarker();
   campus.watch(lens);
   scene.add(campus.group, avatar.group, marker.group);
@@ -318,6 +338,8 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     camera.update(shown, dt);
     lens.position.set(camera.position.x, camera.position.y, camera.position.z);
     lens.lookAt(camera.lookAt.x, camera.lookAt.y, camera.lookAt.z);
+    playerAt.value.set(shown.x, shown.y + 1.3, shown.z);
+    wallsOpen.value = camera.inside;
     studioView.update(lens, camera, shown, viewport, studio.offset, dt);
     lens.updateMatrixWorld();
     tag.update(lens, viewport.height, avatar.top, 0, daylight.exposure);
@@ -334,7 +356,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   let overlay: DebugOverlay | null = null;
   let frames: number[] = [];
   if (debugging) {
-    overlay = new DebugOverlay(() => view.renderer, ui);
+    overlay = new DebugOverlay(() => view.renderer, () => `${detailLevel()} of ${levels.length - 1}`, ui);
     const outlines = createColliderOutlines();
     outlines.visible = false;
     scene.add(outlines);
@@ -380,6 +402,13 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
         return store.save;
       },
       setCoins: (coins) => store.update({ coins }),
+      get detail() {
+        return detailLevel();
+      },
+      setDetail(level) {
+        pinned = level === null ? null : Math.min(Math.max(0, level), levels.length - 1);
+        applyDetail();
+      },
       get blinking() {
         return avatar.blinking;
       },
@@ -402,7 +431,10 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   let request = 0;
   const frame = (now: number) => {
     const dt = last === 0 ? 0 : Math.min((now - last) / 1000, MAX_FRAME);
-    if (last > 0 && debugging) frames.push(now - last);
+    if (last > 0) {
+      if (debugging) frames.push(now - last);
+      if (pinned === null && detail.frame(now - last)) applyDetail();
+    }
     last = now;
     draw(loop.advance(now, step), dt);
     overlay?.frame(now);
@@ -422,13 +454,19 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       next.resize(viewport.width, viewport.height);
       daylight.reflect(next.renderer);
       next.setLight(daylight.exposure, daylight.bloom);
-      await next.warmUp();
+      const now = levels[detailLevel()]!;
+      next.setDetail(now);
+      campus.setMirror(now.mirror);
+      // Everything of the plain world as well, so that no change of detail has to wait for it.
+      await next.warmUp(() => setWorldDetail({ sparse: true, plain: true }), () => setWorldDetail(now));
+      shownPlain = now.plain;
       if (next.renderer.getContext().isContextLost()) throw new Error('Lost while preparing');
       view = next;
       return next;
     },
     start() {
       loop.reset();
+      detail.reset();
       last = 0;
       overlay?.resume();
       block('paused', false);

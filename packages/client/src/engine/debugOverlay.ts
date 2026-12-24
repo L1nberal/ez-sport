@@ -18,8 +18,11 @@ export class DebugOverlay {
   #last = 0;
   #shown = 0;
 
-  constructor(getRenderer: () => WebGLRenderer, parent: HTMLElement) {
+  readonly #getLevel: () => string;
+
+  constructor(getRenderer: () => WebGLRenderer, getLevel: () => string, parent: HTMLElement) {
     this.#getRenderer = getRenderer;
+    this.#getLevel = getLevel;
     this.#element.id = 'debug';
     parent.append(this.#element);
   }
@@ -54,6 +57,6 @@ export class DebugOverlay {
     const { geometries, textures } = this.#getRenderer().info.memory;
     this.#element.textContent =
       `${fps} fps  slowest ${slowest} ms\nlast ${minute.seconds} s: ${minute.fps} fps  slowest ${minute.slowest} ms\n${calls} calls  ${Math.round(triangles / 1000)}k triangles\n` +
-      `${geometries} geometries  ${textures} textures`;
+      `${geometries} geometries  ${textures} textures\ndetail level ${this.#getLevel()}`;
   }
 }

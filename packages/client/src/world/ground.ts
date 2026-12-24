@@ -10,8 +10,9 @@ import {
   RingGeometry,
   SRGBColorSpace,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from './palette.ts';
-import { ball, box, scatter, Shapes } from './stage.ts';
+import { ball, box, scatter, Shapes, withStandIn } from './stage.ts';
 import { buildLawn } from './streets.ts';
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
@@ -100,16 +101,16 @@ export function buildGround(): Group {
   group.add(buildLawn());
 
   const paving = pathTexture();
-  for (const path of CAMPUS.paths) {
+  const paths = CAMPUS.paths.map((path) => {
     const geometry = new PlaneGeometry(path.width, path.depth);
     geometry.rotateX(-Math.PI / 2);
     const uv = geometry.getAttribute('uv');
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * path.width) / 3.6, (uv.getY(i) * path.depth) / 3.6);
-    const mesh = new Mesh(geometry, new MeshStandardMaterial({ map: paving, roughness: 0.9 }));
-    mesh.position.set(path.x, 0.02, path.z);
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  }
+    return geometry.translate(path.x, 0.02, path.z);
+  });
+  const pathMesh = new Mesh(mergeGeometries(paths), new MeshStandardMaterial({ map: paving, roughness: 0.9 }));
+  pathMesh.receiveShadow = true;
+  group.add(pathMesh);
 
   const { plaza, bounds } = CAMPUS;
   const disc = new CircleGeometry(plaza.radius, 96);
@@ -141,9 +142,9 @@ export function buildGround(): Group {
   }
 
   // Pavement outside each gate, ending in a planted border where the playable area stops.
-  const random = scatter(31);
   const width = bounds.maxX - bounds.minX;
-  for (const gate of CAMPUS.gates) {
+  const planted = (gate: (typeof CAMPUS.gates)[number]) => {
+    const random = scatter(gate.z > 0 ? 31 : 77);
     const border = new Shapes();
     const out = Math.sign(gate.z);
     const edge = out > 0 ? bounds.maxZ : bounds.minZ;
@@ -163,8 +164,9 @@ export function buildGround(): Group {
         border.add(ball(0.13, 7), petal, { x: x + random() * 0.4, y: 1.08, z: edge + out * (0.2 + random() * 0.3) });
       }
     }
-    group.add(border.build('border', false));
-  }
+    return border.build('border', false);
+  };
+  for (const gate of CAMPUS.gates) group.add(withStandIn('plain', () => planted(gate)));
   group.add(shapes.build('kerbs'));
   return group;
 }

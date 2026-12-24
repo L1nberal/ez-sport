@@ -3,7 +3,7 @@ import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, TorusGeome
 import { vi } from '../i18n/vi.ts';
 import { PALETTE } from './palette.ts';
 import { createSign } from './signs.ts';
-import { type Animate, ball, box, rod, Shapes } from './stage.ts';
+import { type Animate, ball, box, opening, rod, Shapes } from './stage.ts';
 
 const arena = <Id extends (typeof CAMPUS.arenas)[number]['id']>(id: Id) =>
   CAMPUS.arenas.find((a): a is Extract<(typeof CAMPUS.arenas)[number], { id: Id }> => a.id === id)!;
@@ -282,6 +282,6 @@ export function buildArenas(): { group: Group; animate: Animate } {
   const group = new Group();
   group.name = 'arenas';
   for (const a of arenas) group.add(a.group);
-  return { group, animate: (time, dt) => arenas.forEach((a) => a.animate(time, dt)) };
+  return { group: opening(group), animate: (time, dt) => arenas.forEach((a) => a.animate(time, dt)) };
 }
 

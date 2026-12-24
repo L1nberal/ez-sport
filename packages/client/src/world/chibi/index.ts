@@ -2,11 +2,9 @@ import { type Expression, type Look } from '@racket/shared';
 import {
   type BufferGeometry,
   CanvasTexture,
-  CircleGeometry,
   Group,
   type Material,
   Mesh,
-  MeshBasicMaterial,
   MeshStandardMaterial,
   SkinnedMesh,
   Sphere,
@@ -14,6 +12,8 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
+import { litByLamps, simpler } from '../stage.ts';
+import { softShadow } from '../softShadow.ts';
 import { buildBody, HEAD_RADIUS, HEAD_Y } from './body.ts';
 import { HAIRS } from './colors.ts';
 import { drawFace } from './face.ts';
@@ -31,6 +31,8 @@ export interface Chibi {
   setLook(look: Look): void;
   /** Smiles for a moment. */
   cheer(): void;
+  /** Fewer triangles on slow devices. Only for people whose look stays the same. */
+  setPlain(on: boolean): void;
   update(motion: ChibiMotion, dt: number): void;
   /** Turns the head, in radians from straight ahead. */
   lookTowards(yaw: number): void;
@@ -77,36 +79,13 @@ function faceTexture(expression: Expression, eyes: string, closed: boolean): Can
 }
 
 let skin: Material | null = null;
-const skinMaterial = () => (skin ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }));
+const skinMaterial = () => (skin ??= litByLamps(new MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
 
 /** A patch on the front (+z) of the head that carries the drawn face. */
 let patch: BufferGeometry | null = null;
 function facePatch(): BufferGeometry {
   const wide = 2.0;
   return (patch ??= new SphereGeometry(HEAD_RADIUS * 1.012, 32, 24, Math.PI / 2 - wide / 2, wide, Math.PI * 0.27, Math.PI * 0.48));
-}
-
-let shadow: { geometry: BufferGeometry; material: Material } | null = null;
-function softShadow(): Mesh {
-  if (!shadow) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
-    const fade = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-    fade.addColorStop(0, 'rgba(30, 34, 60, 0.6)');
-    fade.addColorStop(0.55, 'rgba(30, 34, 60, 0.3)');
-    fade.addColorStop(1, 'rgba(30, 34, 60, 0)');
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, 128, 128);
-    shadow = {
-      geometry: new CircleGeometry(0.72, 24).rotateX(-Math.PI / 2),
-      material: new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false }),
-    };
-  }
-  const mesh = new Mesh(shadow.geometry, shadow.material);
-  mesh.position.y = 0.05;
-  mesh.renderOrder = 2;
-  return mesh;
 }
 
 let created = 0;
@@ -121,7 +100,7 @@ export function createChibi(first: Look): Chibi {
   body.castShadow = body.receiveShadow = true;
   body.add(bones.root);
   body.boundingSphere = new Sphere(new Vector3(0, 1.9, 0), 3); // a jump included
-  const faceMaterial = new MeshStandardMaterial({ transparent: true, roughness: 0.7 });
+  const faceMaterial = litByLamps(new MeshStandardMaterial({ transparent: true, roughness: 0.7 }));
   const face = new Mesh(facePatch(), faceMaterial);
   face.position.y = HEAD_Y - JOINTS.head.at[1];
   bones.head.add(face);
@@ -131,10 +110,14 @@ export function createChibi(first: Look): Chibi {
 
   let look: Look | null = null;
   let maps: Record<'open' | 'closed', CanvasTexture>;
+  /** Both bodies of someone whose look never changes, kept so that switching costs nothing. */
+  let both: { full: BufferGeometry; plain: BufferGeometry } | null = null;
   const bodyKey = (l: Look) => `${l.hair} ${l.hairColor} ${l.shirt}`;
   const faceKey = (l: Look) => `${l.expression} ${l.hairColor}`;
   const motion = createMotion(seed);
   let blinking = false;
+  /** In the background of a plain world. */
+  let standing = false;
   let cheering = 0;
   /** The face that is on: while cheering a happy one. */
   let worn = '';
@@ -176,6 +159,12 @@ export function createChibi(first: Look): Chibi {
       cheering = CHEER;
       wear();
     },
+    setPlain(on) {
+      both ??= { full: body.geometry, plain: simpler(() => buildBody(look!)) };
+      body.geometry = on ? both.plain : both.full;
+      ground.visible = !on; // drawn together with the others
+      standing = on;
+    },
     lookTowards(yaw) {
       motion.look = yaw;
     },
@@ -202,7 +191,7 @@ export function createChibi(first: Look): Chibi {
 
       const far = Math.min(now.height / 2.2, 1);
       ground.scale.setScalar(1 - far * 0.45);
-      ground.visible = far < 0.98;
+      ground.visible = far < 0.98 && !standing;
     },
   };
   chibi.setLook(first);

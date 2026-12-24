@@ -11,7 +11,8 @@ import {
 } from 'three';
 import type { Quality } from '../engine/quality.ts';
 import { PALETTE } from './palette.ts';
-import { type Animate, ball, matrixOf, mirrored, rod, scatter, Shapes } from './stage.ts';
+import { softShadows } from './softShadow.ts';
+import { type Animate, ball, matrixOf, mirrored, onDetail, rod, scatter, seeThrough, Shapes, standIn } from './stage.ts';
 
 /** A vertex-coloured material that leans in the wind, more the higher a point is above its root. */
 function swaying(time: IUniform<number>, strength: number): MeshStandardMaterial {
@@ -100,13 +101,21 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   // Trees people walk around.
   const trees = CAMPUS.trees.map((t) => matrixOf({ ...t, ry: random() * 6.3, scale: 0.98 + random() * 0.28 }));
   const leaves = swaying(time, 0.011);
-  const crowns = add(crown(quality.bloom ? 16 : 11), leaves, trees, true);
+  const crowns = add(crown(quality.bloom ? 16 : 11), seeThrough(swaying(time, 0.011)), trees, true);
+  standIn(crowns, 'plain', crown(6));
+  const patches = softShadows([
+    ...CAMPUS.trees.map((t) => matrixOf({ x: t.x, z: t.z, y: 0.045, scale: 3.4 })),
+    ...[...CAMPUS.npcs, ...CAMPUS.stalls.map((s) => ({ x: s.x, z: s.z - 1.4 }))].map(({ x, z }) => matrixOf({ x, z, y: 0.05 })),
+  ]);
+  patches.visible = false;
+  onDetail('plain', (on) => (patches.visible = on));
+  group.add(patches);
   trees.forEach((_, i) => crowns.setColorAt(i, tint.setHSL(0.27 + random() * 0.06, 0.25, 0.86 + random() * 0.1)));
   const trunk = new Shapes()
     .add(rod(0.2, 0.36, 2.6, 12), PALETTE.trunk, { y: 1.3 })
     .add(rod(0.36, 0.5, 0.35, 12), PALETTE.trunk, { y: 0.17 })
     .add(rod(0.09, 0.13, 1.1, 8), PALETTE.trunk, { x: 0.42, y: 2.2, rz: -0.75 });
-  add(trunk.geometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), trees, true);
+  add(trunk.geometry(), seeThrough(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })), trees, true);
 
   // A soft belt of trees outside the fence hides the empty distance.
   const belt: Matrix4[] = [];
@@ -127,8 +136,8 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   // Two halves, so the one behind the camera is not drawn.
   const far = crown(7);
   mirrored(add(crown(5), leaves, opposite, false));
-  add(far, leaves, belt.filter((m) => m.elements[14]! < 0), false);
-  add(far, leaves, belt.filter((m) => m.elements[14]! >= 0), false);
+  const farSimple = crown(5);
+  for (const north of [true, false]) standIn(add(far, leaves, belt.filter((m) => m.elements[14]! < 0 === north), false), 'sparse', farSimple);
 
   // Grass and flowers.
   const lawnSpots = (count: number, room: number, scale: () => number) => {
@@ -142,7 +151,18 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   };
   const blades = swaying(time, 0.16);
   blades.side = 2;
-  add(tuft(), blades, lawnSpots(quality.grassTufts, 0, () => 0.8 + random() * 0.9), false);
+  /** Meshes that thin out, a few plants with each frame. */
+  const thinning: { mesh: InstancedMesh; all: number; wanted: number }[] = [];
+  const thin = (mesh: InstancedMesh) => {
+    const entry = { mesh, all: mesh.count, wanted: mesh.count };
+    let [sparse, plain] = [false, false];
+    const count = () => (entry.wanted = Math.ceil(entry.all / (plain ? 4 : sparse ? 2 : 1)));
+    onDetail('sparse', (on) => ((sparse = on), count()));
+    onDetail('plain', (on) => ((plain = on), count()));
+    thinning.push(entry);
+    return mesh;
+  };
+  thin(add(tuft(), blades, lawnSpots(quality.grassTufts, 0, () => 0.8 + random() * 0.9), false));
 
   const round = quality.bloom ? 5 : 4;
   const flower = new Shapes().add(rod(0.012, 0.016, 0.3, 4), PALETTE.leafDark, { y: 0.15 });
@@ -152,7 +172,7 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   }
   flower.add(ball(0.05, round), PALETTE.gold, { y: 0.345 }, 'matte', 0);
   const flowers = lawnSpots(quality.flowers, 0.1, () => 1 + random() * 0.8);
-  const flowerMesh = add(flower.geometry(), swaying(time, 0.12), flowers, false);
+  const flowerMesh = thin(add(flower.geometry(), swaying(time, 0.12), flowers, false));
   const tints = [0xffffff, 0xffb3cc, 0xffe38a, 0xc9b6ff, 0xff9a8a];
   flowers.forEach((_, i) => flowerMesh.setColorAt(i, tint.set(tints[Math.floor(random() * tints.length)]!)));
 
@@ -173,5 +193,15 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   }
   group.add(hills.build('hills', false));
 
-  return { group, animate: (now) => void (time.value = now) };
+  return {
+    group,
+    animate(now, dt) {
+      time.value = now;
+      for (const { mesh, all, wanted } of thinning) {
+        if (mesh.count === wanted) continue;
+        const step = now < 1 ? all : Math.max(1, Math.ceil(all * dt));
+        mesh.count = mesh.count < wanted ? Math.min(wanted, mesh.count + step) : Math.max(wanted, mesh.count - step);
+      }
+    },
+  };
 }

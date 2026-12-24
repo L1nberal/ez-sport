@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
   Color,
@@ -156,17 +157,140 @@ export class Shapes {
   }
 }
 
+/** Where the player's chest is. Things in front of it become see-through. */
+export const playerAt = { value: new Vector3(0, -100, 0) };
+/** Lets the player be seen through this material, by leaving out points in a fine pattern. */
+export function seeThrough<T extends Material>(material: T): T {
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.uniforms.playerAt = playerAt;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 playerAt;')
+      .replace(
+        '#include <clipping_planes_fragment>',
+        `#include <clipping_planes_fragment>
+        vec3 toPlayer = (viewMatrix * vec4(playerAt, 1.0)).xyz;
+        float along = dot(-vViewPosition, toPlayer) / dot(toPlayer, toPlayer);
+        if (along > 0.0 && along < 0.94) {
+          float aside = distance(-vViewPosition, toPlayer * along);
+          float hidden = 0.85 * smoothstep(2.3, 1.3, aside) * smoothstep(0.94, 0.86, along);
+          if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < hidden) discard;
+        }`,
+      );
+  };
+  material.customProgramCacheKey = () => `${key} see-through`;
+  return material;
+}
+
+/** Warm light from the lamps on people, so that faces can be read at night. */
+export function litByLamps<T extends Material>(material: T): T {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.lampsNear = lampLevel;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float lampsNear;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.34, 0.25, 0.17) * lampsNear;');
+  };
+  material.customProgramCacheKey = () => 'lit-by-lamps';
+  return material;
+}
+
+/** A copy that can get its own shader, and still lights up together with the original. */
+function follower(material: Material): Material {
+  const copy = material.clone();
+  if (material instanceof MeshBasicMaterial) (copy as MeshBasicMaterial).color = material.color;
+  if (material instanceof MeshStandardMaterial) {
+    Object.defineProperty(copy, 'emissiveIntensity', { get: () => material.emissiveIntensity });
+  }
+  return copy;
+}
+
+/** 0..1: how far the camera is inside a building. */
+export const wallsOpen = { value: 0 };
+/** Leaves out what stands between the player and a camera that went into a building. */
+export function opening(group: Group): Group {
+  const own = new Map<Material, Material>();
+  const open = (material: Material): Material => {
+    const copy = follower(material);
+    copy.onBeforeCompile = (shader, renderer) => {
+      material.onBeforeCompile(shader, renderer);
+      shader.uniforms.playerAt = playerAt;
+      shader.uniforms.wallsOpen = wallsOpen;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 playerAt;\nuniform float wallsOpen;')
+        .replace(
+          '#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          if (wallsOpen > 0.0 && 1.0 / gl_FragCoord.w < -(viewMatrix * vec4(playerAt, 1.0)).z + 1.2
+            && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < wallsOpen) discard;`,
+        );
+    };
+    copy.customProgramCacheKey = () => `${material.customProgramCacheKey()} opening`;
+    return copy;
+  };
+  group.traverse((o) => {
+    const mesh = o as Mesh<BufferGeometry, Material>;
+    if (!mesh.isMesh) return;
+    if (!own.has(mesh.material)) own.set(mesh.material, open(mesh.material));
+    mesh.material = own.get(mesh.material)!;
+  });
+  return group;
+}
+
+/** The same for a whole built group. Lights keep their own material. */
+export function seeThroughGroup(group: Group): Group {
+  for (const mesh of group.children as Mesh<BufferGeometry, Material>[]) {
+    if (!(mesh.material instanceof MeshBasicMaterial)) mesh.material = seeThrough(follower(mesh.material));
+  }
+  return group;
+}
+
+let share = 1;
+/** Everything made inside `build` gets fewer sides: for shapes that stand in on slow devices. */
+export function simpler<T>(build: () => T): T {
+  share = 0.5;
+  try {
+    return build();
+  } finally {
+    share = 1;
+  }
+}
+/** A number of sides, lower inside `simpler`. */
+export const fewer = (wanted: number, least = 4) => (share === 1 ? wanted : Math.max(least, Math.round(wanted * share)));
+
+const changes: Record<'sparse' | 'plain', ((on: boolean) => void)[]> = { sparse: [], plain: [] };
+/** Runs `change` whenever the world becomes sparse or plain, and when it is full again. */
+export const onDetail = (step: 'sparse' | 'plain', change: (on: boolean) => void) => void changes[step].push(change);
+export function setWorldDetail(detail: { readonly sparse: boolean; readonly plain: boolean }): void {
+  for (const step of ['sparse', 'plain'] as const) for (const change of changes[step]) change(detail[step]);
+}
+/** Another shape for the same mesh. */
+export function standIn(mesh: Mesh, step: 'sparse' | 'plain', geometry: BufferGeometry): void {
+  const full = mesh.geometry;
+  onDetail(step, (on) => (mesh.geometry = on ? geometry : full));
+}
+
+/** Builds a group twice, the second time with simpler shapes that stand in at `step`. */
+export function withStandIn(step: 'sparse' | 'plain', build: () => Group): Group {
+  const group = build();
+  const simple = simpler(build);
+  group.children.forEach((mesh, i) => standIn(mesh as Mesh, step, (simple.children[i] as Mesh).geometry));
+  return group;
+}
+
 /** A box with soft edges. */
 export function box(width: number, height: number, depth: number, radius = 0.12): BufferGeometry {
+  if (share < 1) return new BoxGeometry(width, height, depth);
   const r = Math.min(radius, width / 2.01, height / 2.01, depth / 2.01);
   return new RoundedBoxGeometry(width, height, depth, r > 0.1 ? 2 : 1, r);
 }
-export const rod = (top: number, bottom: number, height: number, sides = 16) =>
-  new CylinderGeometry(top, bottom, height, sides);
-export const ball = (radius: number, detail = 16) => new SphereGeometry(radius, detail, Math.ceil(detail * 0.75));
+export const rod = (top: number, bottom: number, height: number, around = 16) =>
+  new CylinderGeometry(top, bottom, height, fewer(around, 3));
+export const ball = (radius: number, detail = 16) => new SphereGeometry(radius, fewer(detail), Math.max(3, Math.ceil(fewer(detail) * 0.75)));
 
 /** The same thing in many places. North and south are separate, so the half behind the camera costs nothing. */
-export function repeat(geometry: BufferGeometry, finish: Finish, places: readonly Matrix4[], shadows = false): Group {
+export function repeat(geometry: BufferGeometry, finish: Finish, places: readonly Matrix4[], shadows = false, simple?: readonly ['sparse' | 'plain', BufferGeometry]): Group {
   const group = new Group();
   for (const north of [true, false]) {
     const half = places.filter((m) => m.elements[14]! < 0 === north);
@@ -175,6 +299,7 @@ export function repeat(geometry: BufferGeometry, finish: Finish, places: readonl
     half.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.castShadow = shadows;
     mesh.receiveShadow = true;
+    if (simple) standIn(mesh, ...simple);
     group.add(mesh);
   }
   return group;

@@ -192,6 +192,8 @@ export interface Daylight {
   setMood(id: MoodId): void;
   /** Keeps the shadowed area around the player. */
   follow(x: number, z: number): void;
+  /** Fades the sun shadows out, runs `change`, and fades them in again. */
+  swapShadows(change: () => void): void;
   /** Creates what lives only in graphics memory. Needed again for every new renderer. */
   reflect(renderer: WebGLRenderer): void;
 }
@@ -232,6 +234,9 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
   let from = MOODS[first];
   let mood = from;
   let faded = 1;
+  /** How strong the shadows are while other things start or stop casting them. */
+  let shade = 1;
+  let swap: (() => void) | null = null;
   /** Reflections of the sky, prepared for every mood because making one takes too long to do in play. */
   let reflections: Partial<Record<MoodId, Texture>> = {};
 
@@ -247,7 +252,7 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
     hemisphere.intensity = mood.hemiIntensity;
     sun.color.copy(mood.sunColor);
     sun.intensity = mood.sunIntensity;
-    sun.shadow.intensity = mood.shadow;
+    sun.shadow.intensity = mood.shadow * shade;
     right.set(0, 1, 0).cross(mood.sunDirection).normalize();
     up.crossVectors(mood.sunDirection, right);
     ambientLight.value.copy(mood.ambient);
@@ -273,12 +278,23 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
     animate(time, dt) {
       clouds.animate(time, dt);
       dome.time.value = time;
+      if (swap || shade < 1) {
+        shade = swap ? Math.max(0, shade - dt * 3) : Math.min(1, shade + dt * 3);
+        sun.shadow.intensity = mood.shadow * shade;
+        if (shade === 0) {
+          swap?.();
+          swap = null;
+        }
+      }
       if (faded >= 1) return;
       faded = Math.min(faded + dt / FADE_SECONDS, 1);
       show(blendMood(from, MOODS[target], faded * faded * (3 - 2 * faded)));
       // The reflections change at once, so do it while they are too faint to notice.
       scene.environmentIntensity *= Math.abs(1 - 2 * faded);
       if (faded >= 0.5) scene.environment = reflections[target] ?? null;
+    },
+    swapShadows(change) {
+      swap = change;
     },
     follow(x, z) {
       center.set(x, 0, z);
