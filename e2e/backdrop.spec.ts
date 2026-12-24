@@ -96,8 +96,13 @@ test('city and river come back after lost graphics', async ({ page }) => {
   await page.evaluate(() => window.__game!.setMood('sunset'));
   await page.waitForTimeout(1900);
   await lookAtRiver(page);
-  const part = { x: 0.2, y: 0, width: 0.4, height: 0.3 };
-  const before = await average(page, part);
+  await expect(page.locator('html')).toHaveAttribute('data-models', 'done');
+  // The same moment both times, so that boats and traffic are compared too.
+  const sample = async () => {
+    await page.evaluate(() => window.__game!.setTime(6));
+    return [...(await average(page, { x: 0.2, y: 0, width: 0.4, height: 0.3 })), ...(await average(page, { x: 0.2, y: 0.3, width: 0.6, height: 0.3 }))];
+  };
+  const before = await sample();
   await page.evaluate(() => {
     const lose = document.querySelector<HTMLCanvasElement>('#game')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
     lose.loseContext();
@@ -106,5 +111,5 @@ test('city and river come back after lost graphics', async ({ page }) => {
   await expect(page.locator('.recovery')).toBeVisible();
   await expect(page.locator('.recovery')).toBeHidden({ timeout: 15_000 });
   await settle(page);
-  (await average(page, part)).forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(8));
+  (await sample()).forEach((v, i) => expect(Math.abs(v - before[i]!)).toBeLessThan(8));
 });

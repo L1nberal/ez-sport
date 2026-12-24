@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CAMPUS } from '@racket/shared';
+import { ASSETS } from '../packages/client/src/assets/manifest.ts';
 import { vi } from '../packages/client/src/i18n/vi.ts';
 import { worldToMap } from '../packages/client/src/ui/mapView.ts';
 import { open, place, player } from './game.ts';
@@ -32,7 +33,7 @@ function known(value: unknown): string[] {
   return typeof value === 'string' ? [value] : Object.values(value as object).flatMap(known);
 }
 async function expectVietnamese(page: Page): Promise<void> {
-  const allowed = new Set([...known(vi), 'Racket Campus 3D — Đà Nẵng']);
+  const allowed = new Set([...known(vi), ...known(ASSETS), 'Racket Campus 3D — Đà Nẵng']);
   expect((await texts(page)).filter((t) => !allowed.has(t))).toEqual([]);
 }
 
