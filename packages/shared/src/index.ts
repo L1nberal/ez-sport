@@ -62,3 +62,5 @@ export {
 export { decodeSave, encodeSave, type Decoded } from './profile/code.ts';
 export { COINS_MAX, isNewerSave, newSave, parseSave, SAVE_VERSION, type Save } from './profile/save.ts';
 export { cleanNickname, NICKNAME_MAX, NICKNAME_MIN, nicknameLength, randomNickname } from './profile/nickname.ts';
+export { type Bot, createBot } from './sim/bots/bot.ts';
+export { BOT_LEVELS, type Skill } from './sim/bots/levels.ts';

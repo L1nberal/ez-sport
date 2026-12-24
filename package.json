@@ -16,7 +16,8 @@
     "start": "npm run start -w @racket/server",
     "typecheck": "tsc -p packages/shared && tsc -p packages/client && tsc -p packages/server && tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "bots": "node --disable-warning=ExperimentalWarning tools/bot-arena.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
