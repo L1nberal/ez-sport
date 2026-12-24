@@ -105,6 +105,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   const campus = buildCampus(quality);
   const avatar = createChibi(PLAYER_LOOK);
   const marker = createRunMarker();
+  campus.watch(lens);
   scene.add(campus.group, avatar.group, marker.group);
 
   const blockers: Blocker[] = CAMPUS.arenas.map((arena) => ({

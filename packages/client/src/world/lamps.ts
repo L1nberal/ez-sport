@@ -21,7 +21,7 @@ import { ball, lampLevel, rod, Shapes } from './stage.ts';
 const WARM = 0xffb45e;
 const POLE = 3.7;
 
-interface Pool {
+export interface Pool {
   readonly x: number;
   readonly z: number;
   readonly r: number;
@@ -75,8 +75,10 @@ function poolMaterial(): ShaderMaterial {
   });
 }
 
-function pools(): Mesh {
-  const squares = POOLS.map(({ x, z, r, color = WARM, y = 0.055 }) => {
+let poolLight: ShaderMaterial | null = null;
+/** Light on the ground, drawn in one go. */
+export function lightPools(pools: readonly Pool[]): Mesh {
+  const squares = pools.map(({ x, z, r, color = WARM, y = 0.055 }) => {
     const square = new BufferGeometry();
     const corners = [[-1, -1], [-1, 1], [1, 1], [-1, -1], [1, 1], [1, -1]] as const;
     square.setAttribute('position', new Float32BufferAttribute(corners.flatMap(([u, v]) => [x + u * r, y, z + v * r]), 3));
@@ -85,14 +87,14 @@ function pools(): Mesh {
     square.setAttribute('light', new BufferAttribute(new Float32Array(corners.flatMap(() => light.toArray())), 3));
     return square;
   });
-  const mesh = new Mesh(mergeGeometries(squares), poolMaterial());
+  const mesh = new Mesh(mergeGeometries(squares), (poolLight ??= poolMaterial()));
   mesh.name = 'light-pools';
   mesh.renderOrder = 0.5; // above the ground, below the zone rings
   return mesh;
 }
 
 /** Soft light around each lamp, for screens without bloom. */
-function halos(places: readonly (readonly [x: number, y: number, z: number, size: number])[]): Mesh {
+export function halos(places: readonly (readonly [x: number, y: number, z: number, size: number])[]): Mesh {
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const;
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(places.flatMap(([x, y, z]) => corners.flatMap(() => [x, y, z])), 3));
@@ -166,7 +168,7 @@ export function buildLamps(quality: Quality): Group {
       before.copy(here);
     }
   });
-  group.add(s.build('garden-lamps'), pools());
+  group.add(s.build('garden-lamps'), lightPools(POOLS));
   if (!quality.bloom) {
     group.add(halos([
       ...CAMPUS.lamps.map((l) => [l.x, POLE + 0.32, l.z, 1.5] as const),

@@ -13,6 +13,7 @@ import {
   TorusGeometry,
   Vector2,
 } from 'three';
+import { moodLight } from './mood.ts';
 import { PALETTE } from './palette.ts';
 import { ambientLight, type Animate, ball, scatter, Shapes } from './stage.ts';
 
@@ -25,7 +26,7 @@ function waterMaterial(): ShaderMaterial {
       time: { value: 0 },
       shallow: { value: new Color(PALETTE.water) },
       deep: { value: new Color(PALETTE.waterDeep) },
-      sky: { value: new Color(PALETTE.haze) },
+      sky: moodLight.haze,
       ambient: ambientLight,
     },
     vertexShader: /* glsl */ `
@@ -48,11 +49,11 @@ function waterMaterial(): ShaderMaterial {
         float rings = sin(d * 7.0 - time * 3.4 + sin(a * 5.0 + time) * 0.5);
         float cross = sin(vPlace.x * 5.1 + time * 1.3) * sin(vPlace.y * 4.7 - time * 1.1);
         float wave = rings * 0.6 + cross * 0.5;
-        vec3 color = mix(shallow, deep, smoothstep(4.3, 1.2, d) * 0.55);
+        vec3 color = mix(shallow, deep, smoothstep(4.3, 1.2, d) * 0.55) * ambient;
         color = mix(color, sky, smoothstep(0.35, 1.0, wave) * 0.45);
-        color += smoothstep(0.86, 1.0, wave) * 0.5;
+        color += smoothstep(0.86, 1.0, wave) * 0.5 * ambient;
         color = mix(color, sky, smoothstep(3.75, 4.02, d + wave * 0.04) * 0.6);
-        gl_FragColor = vec4(color * ambient, 1.0);
+        gl_FragColor = vec4(color, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

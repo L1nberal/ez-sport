@@ -32,6 +32,24 @@ export interface Mood {
   readonly environment: number;
 }
 
+/** The light of this moment, for surfaces that work out reflections themselves. Kept up to date by the sky. */
+export const moodLight = {
+  top: { value: new Color() },
+  middle: { value: new Color() },
+  haze: { value: new Color() },
+  sunColor: { value: new Color() },
+  sunDirection: { value: new Vector3(0, 1, 0) },
+  stars: { value: 0 },
+};
+export function setMoodLight(mood: Mood): void {
+  moodLight.top.value = mood.skyTop;
+  moodLight.middle.value = mood.skyMiddle;
+  moodLight.haze.value = mood.haze;
+  moodLight.sunColor.value = mood.sunColor;
+  moodLight.sunDirection.value = mood.sunDirection;
+  moodLight.stars.value = mood.stars;
+}
+
 const color = (hex: number) => new Color(hex);
 /** From the compass bearing in degrees (0 north, 90 east) and the height above the horizon. */
 function direction(bearing: number, elevation: number): Vector3 {

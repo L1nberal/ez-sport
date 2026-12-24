@@ -2,8 +2,6 @@ import { CAMPUS } from '@racket/shared';
 import {
   CanvasTexture,
   CircleGeometry,
-  Color,
-  Float32BufferAttribute,
   Group,
   Mesh,
   MeshStandardMaterial,
@@ -14,6 +12,7 @@ import {
 } from 'three';
 import { PALETTE } from './palette.ts';
 import { ball, box, scatter, Shapes } from './stage.ts';
+import { buildLawn } from './streets.ts';
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -95,32 +94,10 @@ function pathTexture(): CanvasTexture {
   return texture;
 }
 
-function lawn(): Mesh {
-  const geometry = new PlaneGeometry(460, 460, 100, 100);
-  geometry.rotateX(-Math.PI / 2);
-  const position = geometry.getAttribute('position');
-  const colors = new Float32Array(position.count * 3);
-  const dark = new Color(PALETTE.grassDark);
-  const light = new Color(PALETTE.grassLight);
-  const base = new Color(PALETTE.grass);
-  const mixed = new Color();
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i);
-    const z = position.getZ(i);
-    const patches = Math.sin(x * 0.13 + Math.sin(z * 0.09) * 2) * Math.cos(z * 0.11 + Math.sin(x * 0.07) * 2);
-    mixed.copy(base).lerp(patches > 0 ? light : dark, Math.abs(patches) * 0.5);
-    mixed.toArray(colors, i * 3);
-  }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  const mesh = new Mesh(geometry, new MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
 export function buildGround(): Group {
   const group = new Group();
   group.name = 'ground';
-  group.add(lawn());
+  group.add(buildLawn());
 
   const paving = pathTexture();
   for (const path of CAMPUS.paths) {
@@ -167,24 +144,26 @@ export function buildGround(): Group {
   const random = scatter(31);
   const width = bounds.maxX - bounds.minX;
   for (const gate of CAMPUS.gates) {
+    const border = new Shapes();
     const out = Math.sign(gate.z);
     const edge = out > 0 ? bounds.maxZ : bounds.minZ;
     const strip = new PlaneGeometry(width, Math.abs(edge - gate.z));
     strip.rotateX(-Math.PI / 2);
-    shapes.add(strip, PALETTE.path, { y: 0.015, z: (edge + gate.z) / 2 }, 'matte', 0);
-    shapes.add(box(width + 1, 0.45, 0.9, 0.1), PALETTE.stone, { y: 0.22, z: edge + out * 0.45 });
+    border.add(strip, PALETTE.path, { y: 0.015, z: (edge + gate.z) / 2 }, 'matte', 0);
+    border.add(box(width + 1, 0.45, 0.9, 0.1), PALETTE.stone, { y: 0.22, z: edge + out * 0.45 });
     for (let x = bounds.minX; x <= bounds.maxX; x += 0.95) {
       const r = 0.52 + random() * 0.2;
-      shapes.add(ball(r, 9), random() > 0.5 ? PALETTE.leaf : PALETTE.leafDark, {
+      border.add(ball(r, 9), random() > 0.5 ? PALETTE.leaf : PALETTE.leafDark, {
         x: x + random() * 0.3,
         y: 0.55 + random() * 0.12,
         z: edge + out * 0.45,
       }, 'matte', 0.4);
       if (random() > 0.55) {
         const petal = [PALETTE.fishball, PALETTE.gold, PALETTE.white][Math.floor(random() * 3)]!;
-        shapes.add(ball(0.13, 7), petal, { x: x + random() * 0.4, y: 1.08, z: edge + out * (0.2 + random() * 0.3) });
+        border.add(ball(0.13, 7), petal, { x: x + random() * 0.4, y: 1.08, z: edge + out * (0.2 + random() * 0.3) });
       }
     }
+    group.add(border.build('border'));
   }
   group.add(shapes.build('kerbs'));
   return group;

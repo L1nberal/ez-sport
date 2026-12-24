@@ -1,5 +1,6 @@
 export { PROTOCOL_VERSION } from './protocol/version.ts';
 export { CAMPUS, type SportId, type StallId, type Zone } from './campus/layout.ts';
+export { BACKDROP } from './campus/backdrop.ts';
 export { MOOD_IDS, nextMood, type MoodId } from './campus/mood.ts';
 export { FixedLoop, TICK } from './sim/fixedLoop.ts';
 export { AutoRun, type AutoRunOutput, type AutoRunStatus } from './sim/movement/autoRun.ts';

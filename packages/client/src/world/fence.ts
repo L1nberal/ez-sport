@@ -1,17 +1,9 @@
 import { CAMPUS } from '@racket/shared';
-import { Group, InstancedMesh, Matrix4, type BufferGeometry } from 'three';
+import { Group, Matrix4 } from 'three';
 import { vi } from '../i18n/vi.ts';
 import { PALETTE } from './palette.ts';
 import { createSign, createTwoSidedSign } from './signs.ts';
-import { ball, box, finishMaterial, type Finish, matrixOf, rod, Shapes } from './stage.ts';
-
-function instances(geometry: BufferGeometry, finish: Finish, matrices: Matrix4[], shadows: boolean): InstancedMesh {
-  const mesh = new InstancedMesh(geometry, finishMaterial(finish), matrices.length);
-  matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
-  mesh.castShadow = shadows;
-  mesh.receiveShadow = true;
-  return mesh;
-}
+import { ball, box, matrixOf, repeat, rod, Shapes } from './stage.ts';
 
 export function buildFence(): Group {
   const group = new Group();
@@ -38,13 +30,13 @@ export function buildFence(): Group {
   const pillar = new Shapes()
     .add(box(0.74, 2.5, 0.74, 0.1), PALETTE.cream, { y: 1.25 })
     .add(box(0.86, 0.2, 0.86, 0.07), PALETTE.terracotta, { y: 2.5 });
-  group.add(instances(pillar.geometry(), 'matte', pillars, true));
+  group.add(repeat(pillar.geometry(), 'matte', pillars, true));
   const cap = new Shapes().add(ball(0.26, 14), PALETTE.gold, { y: 2.82 }, 'metal');
-  group.add(instances(cap.geometry('metal'), 'metal', pillars, false));
+  group.add(repeat(cap.geometry('metal'), 'metal', pillars, false));
   const bar = new Shapes()
     .add(rod(0.035, 0.035, 1.5, 6), PALETTE.iron, { y: 1.5 })
     .add(ball(0.075, 6), PALETTE.gold, { y: 2.26 });
-  group.add(instances(bar.geometry(), 'matte', bars, true));
+  group.add(repeat(bar.geometry(), 'matte', bars, true));
 
   for (const gate of CAMPUS.gates) {
     const south = gate.z > 0;

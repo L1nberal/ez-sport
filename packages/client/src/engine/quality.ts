@@ -3,6 +3,8 @@ export interface Quality {
   readonly maxPixelRatio: number;
   readonly shadowMapSize: number;
   readonly bloom: boolean;
+  /** Width of the picture of the city in the river. 0: the water works it out more simply. */
+  readonly mirror: number;
   readonly grassTufts: number;
   readonly flowers: number;
 }
@@ -12,6 +14,7 @@ const HIGH: Quality = {
   maxPixelRatio: 2,
   shadowMapSize: 2048,
   bloom: true,
+  mirror: 1024,
   grassTufts: 7000,
   flowers: 520,
 };
@@ -20,6 +23,7 @@ const PHONE: Quality = {
   maxPixelRatio: 1.5,
   shadowMapSize: 1024,
   bloom: false,
+  mirror: 0,
   grassTufts: 2200,
   flowers: 200,
 };

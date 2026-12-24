@@ -12,6 +12,8 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  InstancedMesh,
+  type Object3D,
   Quaternion,
   SphereGeometry,
   Vector3,
@@ -154,6 +156,28 @@ export function box(width: number, height: number, depth: number, radius = 0.12)
 export const rod = (top: number, bottom: number, height: number, sides = 16) =>
   new CylinderGeometry(top, bottom, height, sides);
 export const ball = (radius: number, detail = 16) => new SphereGeometry(radius, detail, Math.ceil(detail * 0.75));
+
+/** The same thing in many places. North and south are separate, so the half behind the camera costs nothing. */
+export function repeat(geometry: BufferGeometry, finish: Finish, places: readonly Matrix4[], shadows = false): Group {
+  const group = new Group();
+  for (const north of [true, false]) {
+    const half = places.filter((m) => m.elements[14]! < 0 === north);
+    if (half.length === 0) continue;
+    const mesh = new InstancedMesh(geometry, finishMaterial(finish), half.length);
+    half.forEach((m, i) => mesh.setMatrixAt(i, m));
+    mesh.castShadow = shadows;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** Things in this layer are seen in the river as well. */
+export const MIRROR_LAYER = 1;
+export function mirrored<T extends Object3D>(object: T): T {
+  object.traverse((child) => child.layers.enable(MIRROR_LAYER));
+  return object;
+}
 
 /** Runs once per drawn frame with the time in seconds since start and since the last frame. */
 export type Animate = (time: number, dt: number) => void;

@@ -15,7 +15,7 @@ export function loadFonts(): Promise<unknown> {
 
 export interface SignText {
   readonly title: string;
-  readonly subtitle: string;
+  readonly subtitle?: string;
 }
 
 /** A rounded board whose text always fits. */
@@ -47,11 +47,13 @@ export function createSign(text: SignText, width: number, height: number, board:
     if (measured > room) ctx.font = `${weight} ${Math.floor((size * room) / measured)}px ${FONT}`;
   };
   ctx.fillStyle = '#ffffff';
-  fit(text.title, 800, 124);
-  ctx.fillText(text.title, w / 2, 178);
-  ctx.fillStyle = accent;
-  fit(text.subtitle, 700, 58);
-  ctx.fillText(text.subtitle, w / 2, 256);
+  fit(text.title, 800, text.subtitle ? 124 : 150);
+  ctx.fillText(text.title, w / 2, text.subtitle ? 178 : 212);
+  if (text.subtitle) {
+    ctx.fillStyle = accent;
+    fit(text.subtitle, 700, 58);
+    ctx.fillText(text.subtitle, w / 2, 256);
+  }
 
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;

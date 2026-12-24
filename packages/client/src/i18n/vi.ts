@@ -8,6 +8,13 @@ export const vi = {
     gateNorth: { title: 'CỔNG SÔNG HÀN', subtitle: 'Lối ra Cầu Rồng' },
     fishball: { title: 'CÁ VIÊN CHIÊN', subtitle: 'Chú Tư' },
     drinks: { title: 'TRÀ TẮC', subtitle: 'Cô Ba' },
+    towers: {
+      'hanh-chinh': { title: 'TT HÀNH CHÍNH' },
+      novotel: { title: 'NOVOTEL' },
+      vinpearl: { title: 'VINPEARL' },
+      'danang-plaza': { title: 'DANANG PLAZA' },
+      'han-tower': { title: 'HAN TOWER' },
+    },
   },
   loading: 'Đang mở cửa khuôn viên…',
   hud: { guest: 'Khách', campus: 'Racket Campus Đà Nẵng' },

@@ -1,4 +1,4 @@
-import { CAMPUS, clearance } from '@racket/shared';
+import { BACKDROP, CAMPUS, clearance } from '@racket/shared';
 import {
   BufferGeometry,
   Color,
@@ -11,7 +11,7 @@ import {
 } from 'three';
 import type { Quality } from '../engine/quality.ts';
 import { PALETTE } from './palette.ts';
-import { type Animate, ball, matrixOf, rod, scatter, Shapes } from './stage.ts';
+import { type Animate, ball, matrixOf, mirrored, rod, scatter, Shapes } from './stage.ts';
 
 /** A vertex-coloured material that leans in the wind, more the higher a point is above its root. */
 function swaying(time: IUniform<number>, strength: number): MeshStandardMaterial {
@@ -114,10 +114,21 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
     const angle = random() * Math.PI * 2;
     const x = Math.sin(angle) * (52 + random() * 52);
     const z = Math.cos(angle) * (50 + random() * 52);
-    if (Math.abs(x) < 50 && Math.abs(z) < 60) continue; // leaves room for the camera outside the gates
+    if (z < 0 ? z < -38 : z > 38 && z < 58) continue; // streets and river
+    if (Math.abs(x) < 50 && Math.abs(z) < 60) continue; // leaves room for the camera
+    if (BACKDROP.towers.some((t) => Math.hypot(t.x - x, t.z - z) < 14)) continue;
     belt.push(matrixOf({ x, y: -1.4, z, ry: random() * 6.3, scale: 1.5 + random() * 1.5 }));
   }
-  add(crown(7), leaves, belt, false);
+  // More of them on the far bank, in front of the city. Nobody gets close, so they are simpler.
+  const opposite: Matrix4[] = [];
+  for (let i = 0; i < 90; i++) {
+    opposite.push(matrixOf({ x: (random() - 0.5) * 400, y: -1.6, z: BACKDROP.river.z - BACKDROP.river.depth / 2 - 4 - random() * 5, ry: random() * 6.3, scale: 0.8 + random() * 0.7 }));
+  }
+  // Two halves, so the one behind the camera is not drawn.
+  const far = crown(7);
+  mirrored(add(crown(5), leaves, opposite, false));
+  add(far, leaves, belt.filter((m) => m.elements[14]! < 0), false);
+  add(far, leaves, belt.filter((m) => m.elements[14]! >= 0), false);
 
   // Grass and flowers.
   const lawnSpots = (count: number, room: number, scale: () => number) => {
@@ -133,12 +144,13 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
   blades.side = 2;
   add(tuft(), blades, lawnSpots(quality.grassTufts, 0, () => 0.8 + random() * 0.9), false);
 
+  const round = quality.bloom ? 5 : 4;
   const flower = new Shapes().add(rod(0.012, 0.016, 0.3, 4), PALETTE.leafDark, { y: 0.15 });
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
-    flower.add(ball(0.062, 5), PALETTE.white, { x: Math.cos(a) * 0.075, y: 0.32, z: Math.sin(a) * 0.075, scale: [1, 0.55, 1] }, 'matte', 0);
+    flower.add(ball(0.062, round), PALETTE.white, { x: Math.cos(a) * 0.075, y: 0.32, z: Math.sin(a) * 0.075, scale: [1, 0.55, 1] }, 'matte', 0);
   }
-  flower.add(ball(0.05, 5), PALETTE.gold, { y: 0.345 }, 'matte', 0);
+  flower.add(ball(0.05, round), PALETTE.gold, { y: 0.345 }, 'matte', 0);
   const flowers = lawnSpots(quality.flowers, 0.1, () => 1 + random() * 0.8);
   const flowerMesh = add(flower.geometry(), swaying(time, 0.12), flowers, false);
   const tints = [0xffffff, 0xffb3cc, 0xffe38a, 0xc9b6ff, 0xff9a8a];
@@ -150,6 +162,7 @@ export function buildPlants(quality: Quality): { group: Group; animate: Animate 
     const angle = (i / 16) * Math.PI * 2 + random() * 0.25;
     const distance = 150 + random() * 45;
     const width = 30 + random() * 26;
+    if (Math.cos(angle) * distance < -20) continue; // the city stands there
     hills.add(ball(1, 20), i % 2 === 0 ? PALETTE.hill : PALETTE.hillFar, {
       x: Math.sin(angle) * distance,
       z: Math.cos(angle) * distance,

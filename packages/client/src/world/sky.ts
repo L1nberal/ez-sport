@@ -18,9 +18,9 @@ import {
   type WebGLRenderer,
 } from 'three';
 import type { Quality } from '../engine/quality.ts';
-import { blendMood, type Mood, MOODS } from './mood.ts';
+import { blendMood, type Mood, MOODS, setMoodLight } from './mood.ts';
 import { PALETTE } from './palette.ts';
-import { ambientLight, type Animate, ball, scatter, setLampLevel, Shapes } from './stage.ts';
+import { ambientLight, type Animate, ball, mirrored, scatter, setLampLevel, Shapes } from './stage.ts';
 
 const FADE_SECONDS = 1.5;
 /** Half the width of the area around the player that gets sun shadows. */
@@ -219,6 +219,7 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
     far: 160,
   });
   scene.add(sun, sun.target);
+  for (const seen of [dome.mesh, clouds.mesh, hemisphere, sun]) mirrored(seen);
 
   // Axes of the shadow map. Moving in whole texels along them keeps shadow edges from shimmering.
   const right = new Vector3();
@@ -250,6 +251,7 @@ export function addDaylight(scene: Scene, quality: Quality, first: MoodId): Dayl
     right.set(0, 1, 0).cross(mood.sunDirection).normalize();
     up.crossVectors(mood.sunDirection, right);
     ambientLight.value.copy(mood.ambient);
+    setMoodLight(mood);
     setLampLevel(mood.lamps);
     scene.environmentIntensity = mood.environment;
   };
