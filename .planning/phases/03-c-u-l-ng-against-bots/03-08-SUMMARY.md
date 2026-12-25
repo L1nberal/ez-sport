@@ -19,7 +19,7 @@ status: waiting-for-owner
 
 # Phase 3 Plan 08: Effects, Polish and the Owner Plays
 
-**Hits spark, points rain paper, losers hang their heads, and the hall runs at 60 fps. Task 3, the owner's match, is open.**
+**Hits spark, points rain paper, losers hang their heads, and the hall runs at 60 fps. The owner likes how it plays; some questions and the phone are open.**
 
 ## Verified
 - Browser tests: 185 passed, 17 skipped, 0 failed. Of the four 30 s tests the one for doubles at phone size failed at first, on memory and not on smoothness; its limit was wrong (see Deviations) and it passes now. Unit tests, typecheck and build pass
@@ -42,6 +42,6 @@ status: waiting-for-owner
 - One unit test that plays whole matches got 30 s instead of 5 s: it ran out of time when the machine was busy
 
 ## Known Limits
-- Nobody has played it yet: 03-DEVICE-CHECK.md. CTL-01, MAT-02 and BOT-01 wait for the owner, CTL-03 for a real phone
+- The owner played on the computer: "chơi tốt", and "Vừa rồi" after people were made smaller and rackets larger. Not answered yet: levels, partner, length of a match, sound. BOT-01 waits for that, CTL-03 for a real phone
 - Equal players need about 14 to 20 minutes for a match
 - No sound (C-13)

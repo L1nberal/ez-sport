@@ -3,7 +3,7 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: Walkable Campus
 status: executing
-stopped_at: 03-08 is built and waits for the owner to play; 01-05 and 02-07 wait for the postponed phone check
+stopped_at: 03-08 approved on the computer, phone check open; 01-05 and 02-07 wait for the postponed phone check
 last_updated: "2026-12-24T09:26:23.264Z"
 last_activity: 2026-12-25
 last_activity_desc: Completed plan 03-07
@@ -71,7 +71,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Owner plays Phase 3 on the computer. Steps and questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
+- Phase 3: owner approved play and sizes on the computer (2026-12-25). Open: levels, partner, match length, sound, and a real phone. Questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
 - Real-phone check for 02-07 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/02-beautiful-n-ng-and-your-chibi/02-DEVICE-CHECK.md`. Afterwards finish 02-07-SUMMARY.md and close Phase 2.
 - The first camera drag after loading still sometimes takes one 33 ms frame (see 02-VISUAL-CHECK.md)
 - Real-phone check for 01-05 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/01-walkable-campus/01-DEVICE-CHECK.md`. Afterwards write 01-05-SUMMARY.md and close Phase 1.
@@ -94,5 +94,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-24
-Stopped at: 03-08 is built and waits for the owner to play; 01-05 and 02-07 wait for the postponed phone check
+Stopped at: 03-08 approved on the computer, phone check open; 01-05 and 02-07 wait for the postponed phone check
 Resume file: None

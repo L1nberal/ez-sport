@@ -36,7 +36,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Controls and Devices
 
-- [ ] **CTL-01**: Player can do everything with keyboard and mouse on desktop
+- [x] **CTL-01**: Player can do everything with keyboard and mouse on desktop
 - [ ] **CTL-02**: Player can do everything in the campus on a phone: joystick to move, drag to turn the camera, buttons to jump and interact
 - [ ] **CTL-03**: Player can play a full match on a phone with a swing control and shot buttons
 - [x] **CTL-04**: Typing a nickname, including with Telex or VNI input, never moves the character or triggers game actions
@@ -47,7 +47,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 ### Match (Cầu Lông)
 
 - [x] **MAT-01**: Player can enter the cầu lông arena and start a match on a regulation-size court; the racket appears in the character's hand only inside a match
-- [ ] **MAT-02**: The shuttle flies like a shuttle — fast off the racket, slowing sharply, dropping steeply — and never passes through a racket or the net
+- [x] **MAT-02**: The shuttle flies like a shuttle — fast off the racket, slowing sharply, dropping steeply — and never passes through a racket or the net
 - [x] **MAT-03**: Player can serve, and hit clears, drops and smashes including a jump smash
 - [x] **MAT-04**: The match follows the rules: service court by score, service faults, shuttle out, shuttle into the net, correct line calls
 - [x] **MAT-05**: Matches are scored best of three games to 15, win by 2, capped at 21, with a scoreboard and server indicator
@@ -154,7 +154,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AVT-04 | Phase 2 | Complete |
 | AVT-05 | Phase 2 | Complete |
 | AVT-06 | Phase 4 | Pending |
-| CTL-01 | Phase 3 | Pending |
+| CTL-01 | Phase 3 | Complete |
 | CTL-02 | Phase 1 | Pending |
 | CTL-03 | Phase 3 | Pending |
 | CTL-04 | Phase 2 | Complete |
@@ -162,7 +162,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CTL-06 | Phase 2 | Pending |
 | CTL-07 | Phase 1 | Pending |
 | MAT-01 | Phase 3 | Complete |
-| MAT-02 | Phase 3 | Pending |
+| MAT-02 | Phase 3 | Complete |
 | MAT-03 | Phase 3 | Complete |
 | MAT-04 | Phase 3 | Complete |
 | MAT-05 | Phase 3 | Complete |

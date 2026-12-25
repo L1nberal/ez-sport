@@ -1,6 +1,6 @@
 # Device Check: Phase 3
 
-Nothing below has been tried by a person yet. A row stays "untested" until somebody did it.
+The owner played on the computer on 2026-12-25 and said it plays well (see the answers at the end), without saying which rows were tried. A row stays "untested" until somebody did it.
 
 ## On the computer
 Run `npm run dev`, open the address it prints, walk to the badminton hall in the north and press F.
@@ -31,6 +31,6 @@ On a trusted Wi-Fi: `npm run dev:lan`, open the network address with `/?debug=1`
 | Is Dễ easy enough and Khó hard enough? | |
 | Does the partner behave? | |
 | Is it fancy and smooth enough? | |
-| General, owner on the computer, 2026-12-25 | "chơi tốt nhưng người hơi to, vợt hơi nhỏ" (plays well, but people a bit big and rackets a bit small). Changed: people 18 % smaller in the hall, rackets 31 % larger and held out to the side; reach and speed unchanged. Not yet seen by the owner |
+| General, owner on the computer, 2026-12-25 | "chơi tốt nhưng người hơi to, vợt hơi nhỏ" (plays well, but people a bit big and rackets a bit small). Changed: people 18 % smaller in the hall, rackets 31 % larger and held out to the side; reach and speed unchanged. Owner after the change: "Vừa rồi" (just right) |
 | Is a match too long? Two equal players need about 14 to 19 minutes | |
 | Are sounds wanted (hits, calls)? They can be made in code without downloads | |
