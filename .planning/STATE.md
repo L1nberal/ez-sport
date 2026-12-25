@@ -5,8 +5,8 @@ current_phase_name: Walkable Campus
 status: executing
 stopped_at: 03-08 approved on the computer, phone check open; 01-05 and 02-07 wait for the postponed phone check
 last_updated: "2026-12-24T09:26:23.264Z"
-last_activity: 2026-12-25
-last_activity_desc: Completed plan 03-07
+last_activity: 2026-12-26
+last_activity_desc: Completed plan 04-01
 state_head: 037b3edbf69639abf8a47512437775bd33305d4f
 progress:
   total_phases: 5
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-15)
 Phase: 1 (Walkable Campus) — READY TO EXECUTE
 Plan: 4 of 5 in current phase
 Status: 01-05 and 02-07 wait for the real-phone check
-Last activity: 2026-12-25 — Completed plan 03-07
+Last activity: 2026-12-26 — Completed plan 04-01
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -68,7 +68,7 @@ Recent decisions affecting current work:
 - [Phase 2]: Owner chose to start 02-02 without a phone measurement (2026-12-24)
 - [Phase 3]: Planned before the phone checks of Phases 1 and 2, which the owner postponed (2026-12-24)
 - [Phase 3]: Matches are played in a hall of their own with a view of the river; games to 15 with cap 21; sound made in code, added when the owner asked (2026-12-25)
-- [Phase 4]: Planned (2026-12-26): own protocol over `ws` instead of Colyseus; page on Cloudflare, server on Fly.io Singapore. Package, hosts and costs still need the owner's yes
+- [Phase 4]: Planned (2026-12-26): own protocol over `ws` instead of Colyseus; page on Cloudflare, server on Fly.io Singapore. `ws` approved 2026-12-26; hosts and costs still need the owner's yes
 
 ### Pending Todos
 

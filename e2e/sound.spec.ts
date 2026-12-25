@@ -60,8 +60,8 @@ test('a match is heard, and a hidden tab is silent', async ({ page, isMobile }) 
   await press(button(page, 'Vào trận'), isMobile);
   await inHall(page);
   await page.evaluate(() => window.__game!.autoplay(true));
-  await page.waitForFunction(() => window.__game!.match!.hits >= 2, null, { timeout: 20_000 });
-  await page.evaluate(() => window.__game!.nextPoint()); // a rally may be long
+  // A rally may be long. In one go, so that it cannot end in between and a second one be played.
+  await page.waitForFunction(() => window.__game!.match!.hits >= 2 && (window.__game!.nextPoint(), true), null, { timeout: 20_000 });
   const { played } = await sound(page);
   expect(played.serve).toBe(1);
   expect((played.clear ?? 0) + (played.drop ?? 0) + (played.smash ?? 0) + (played.floor ?? 0) + (played.net ?? 0)).toBeGreaterThan(0);

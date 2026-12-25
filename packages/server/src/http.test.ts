@@ -14,7 +14,7 @@ afterAll(() => new Promise((resolve) => server.close(resolve)));
 test('GET /health reports the protocol version', async () => {
   const res = await fetch(`${base}/health`);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, protocol: 1 });
+  expect(await res.json()).toEqual({ ok: true, protocol: 2, online: 0 });
 });
 
 test('anything else is a bare 404', async () => {

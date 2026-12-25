@@ -67,3 +67,6 @@ export { type Bot, createBot } from './sim/bots/bot.ts';
 export { BOT_LEVELS, type Skill } from './sim/bots/levels.ts';
 export { matchCoins } from './profile/rewards.ts';
 export { abilityWith, buySnack, NO_SNACKS, passTime, SNACK_IDS, SNACK_SECONDS, SNACKS, type SnackId, type Snacks } from './campus/snacks.ts';
+export { isOffensive } from './profile/nameFilter.ts';
+export { packPose, packPoses, readPose, readPoses, type Moved, type Pose } from './protocol/poses.ts';
+export { readClient, readServer, writeMessage, type ChannelCount, type ClientMessage, type Person, type Refusal, type ServerMessage } from './protocol/messages.ts';

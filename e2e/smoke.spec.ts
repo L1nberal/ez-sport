@@ -11,7 +11,7 @@ test('the client loads without errors and draws to a visible canvas', async ({ p
 
   await expect(page).toHaveTitle('Racket Campus 3D — Đà Nẵng');
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
-  await expect(page.locator('html')).toHaveAttribute('data-protocol', '1');
+  await expect(page.locator('html')).toHaveAttribute('data-protocol', '2');
 
   const box = await page.locator('#game').boundingBox();
   expect(box?.width).toBeGreaterThan(0);
