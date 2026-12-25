@@ -24,7 +24,8 @@ interface Hold {
   readonly bend: number;
 }
 type Height = 'high' | 'side' | 'low';
-const READY: Hold = { aim: [-0.32, -0.62, 0.5], side: [0.1, 0.6, 0.7], bend: 1.35 };
+/** Up and out to the side, where it is seen from behind too. */
+const READY: Hold = { aim: [-0.6, -0.7, 0.2], side: [-0.3, 0.9, 0.3], bend: 1.8 };
 const BACK: Record<Height, Hold> = {
   high: { aim: [-0.55, 0.45, -0.3], side: [0, 0, -1], bend: 2 },
   side: { aim: [-0.9, -0.1, -0.5], side: [0, 0, -1], bend: 0.7 },
@@ -71,7 +72,7 @@ function turnOf(out: Quaternion, { aim, side }: Pick<Hold, 'aim' | 'side'>): Qua
 
 /**
  * Puts the racket arm where the stroke needs it, after the body has its pose. Without a stroke the racket waits
- * in front of the body. At phase 0 the middle of the strings is at the meeting point.
+ * beside the body. At phase 0 the middle of the strings is at the meeting point.
  */
 export function swingArm({ bones }: Bones, stroke: Stroke | null, racket: number, sway = 0): void {
   // The skeleton names sides as seen from the front: the right hand of the figure is "L".

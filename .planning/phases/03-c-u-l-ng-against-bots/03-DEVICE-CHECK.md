@@ -31,5 +31,6 @@ On a trusted Wi-Fi: `npm run dev:lan`, open the network address with `/?debug=1`
 | Is Dễ easy enough and Khó hard enough? | |
 | Does the partner behave? | |
 | Is it fancy and smooth enough? | |
+| General, owner on the computer, 2026-12-25 | "chơi tốt nhưng người hơi to, vợt hơi nhỏ" (plays well, but people a bit big and rackets a bit small). Changed: people 18 % smaller in the hall, rackets 31 % larger and held out to the side; reach and speed unchanged. Not yet seen by the owner |
 | Is a match too long? Two equal players need about 14 to 19 minutes | |
 | Are sounds wanted (hits, calls)? They can be made in code without downloads | |

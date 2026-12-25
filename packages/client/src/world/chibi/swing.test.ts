@@ -1,10 +1,12 @@
 import { Group, Object3D, Vector3 } from 'three';
 import { expect, test } from 'vitest';
+import { RACKET_LENGTH } from '../../hall/racket.ts';
+import { PLAYER } from '../../hall/size.ts';
 import { createMotion, pose } from './motion.ts';
 import { createBones, JOINT_NAMES } from './skeleton.ts';
 import { HAND, STROKE_END, swingArm } from './swing.ts';
 
-const RACKET = 0.74;
+const RACKET = RACKET_LENGTH;
 
 function figure() {
   const bones = createBones();
@@ -41,7 +43,7 @@ test('the strings are at the shuttle when they meet, for 200 strokes', () => {
     const angle = i * 2.4;
     const y = 0.15 + ((i * 37) % 100) / 41;
     const far = (0.2 + ((i * 53) % 100) / 87) * (y > 1.8 ? 0.65 : 1);
-    const at = new Vector3(Math.sin(angle) * far, y, Math.cos(angle) * far * 0.9);
+    const at = new Vector3(Math.sin(angle) * far, y, Math.cos(angle) * far * 0.9).divideScalar(PLAYER);
     const { place, stretch } = body.strings(0, at, i % 6);
     expect(place.distanceTo(at), `stroke ${i} at ${at.toArray().map((n) => n.toFixed(2)).join(' ')}`).toBeLessThan(0.12);
     longest = Math.max(longest, stretch);
@@ -55,7 +57,7 @@ test('the racket moves without jumps from start to end', () => {
     let before: Vector3 | null = null;
     for (let phase = -0.4; phase < STROKE_END + 0.05; phase += 1 / 240) {
       const { place } = body.strings(phase, at, 0);
-      if (before) expect(place.distanceTo(before), `at ${phase.toFixed(3)}`).toBeLessThan(0.28);
+      if (before) expect(place.distanceTo(before), `at ${phase.toFixed(3)}`).toBeLessThan(0.4);
       before = place.clone();
     }
   }

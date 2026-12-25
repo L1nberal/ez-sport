@@ -27,6 +27,7 @@ import { cityTarget } from '../hall/cityWindow.ts';
 import { createCourtMarks } from '../hall/courtMarks.ts';
 import { createEffects } from '../hall/effects.ts';
 import { createFeeder } from '../hall/feeder.ts';
+import { PLAYER } from '../hall/size.ts';
 import { createShuttleView } from '../hall/shuttleView.ts';
 import { vi } from '../i18n/vi.ts';
 import { el } from '../ui/dom.ts';
@@ -78,11 +79,11 @@ const JOY = 1.2;
 /** A swing that meets nothing passes here after this time. */
 const AIR = { ticks: 9, at: { x: -0.35, y: 2.25, z: 0.55 } };
 
-/** The point of the world as seen from the feet of somebody who faces `facing`. */
+/** The point of the world as seen from the feet of somebody who faces `facing`, in the measure of the body. */
 function fromFeet(at: Spot, feet: Spot, facing: number): Spot {
   const [dx, dz] = [at.x - feet.x, at.z - feet.z];
   const [sin, cos] = [Math.sin(facing), Math.cos(facing)];
-  return { x: dx * cos - dz * sin, y: at.y - feet.y, z: dx * sin + dz * cos };
+  return { x: (dx * cos - dz * sin) / PLAYER, y: (at.y - feet.y) / PLAYER, z: (dx * sin + dz * cos) / PLAYER };
 }
 
 export function createHallPlace(shell: Shell, city: City, leave: () => void): HallPlace {
@@ -155,6 +156,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
       if (!actor) {
         const chibi = createChibi(seat.look);
         chibi.setRacket(true);
+        chibi.group.scale.setScalar(PLAYER);
         actor = { chibi, tag: createNameTag(seat.name, 'npc') };
         scene.add(chibi.group);
         cast.push(actor);
@@ -282,7 +284,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
       chibi.group.rotation.y = figure.facing;
       const ball = fromFeet(state.shuttle, { x, y, z }, figure.facing);
       chibi.lookTowards(Math.max(-0.9, Math.min(0.9, Math.atan2(ball.x, Math.max(0.3, ball.z)))));
-      chibi.update({ speed: speed * 1.25, height: y + hop, verticalSpeed: b.vy, grounded: b.grounded, turning: 0 }, dt, stroke);
+      chibi.update({ speed: (speed * 1.1) / PLAYER, height: (y + hop) / PLAYER, verticalSpeed: b.vy, grounded: b.grounded, turning: 0 }, dt, stroke);
     });
 
     const [a, b] = [before.shuttle, state.shuttle];
@@ -311,7 +313,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
     calling -= dt;
     if (calling > 0 && caller >= 0) {
       const from = figures[caller]!.chibi;
-      above.copy(from.group.position).setY(from.top + 0.55).project(lens);
+      above.copy(from.group.position).setY((from.top + 0.55) * PLAYER).project(lens);
       bubble.style.transform = `translate(${((above.x + 1) / 2) * shell.viewport.width}px, ${((1 - above.y) / 2) * shell.viewport.height}px)`;
     }
     bubble.classList.toggle('is-open', calling > 0 && caller >= 0);

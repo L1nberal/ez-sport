@@ -103,7 +103,9 @@ export function createNameTag(first: string, kind: 'player' | 'npc'): NameTag {
       const metre = screen / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(0.1, -eye.z)); // in pixels
       const text = Math.min(LARGEST, Math.max(SMALLEST, WORLD_TEXT * metre)) / metre;
       const height = (text * (PILL + 2 * EDGE)) / TEXT;
-      sprite.scale.set(height * ratio, height, 1);
+      // The same size on whoever wears it.
+      const wearer = sprite.parent?.scale.x ?? 1;
+      sprite.scale.set((height * ratio) / wearer, height / wearer, 1);
     },
     dispose() {
       gone = true;
