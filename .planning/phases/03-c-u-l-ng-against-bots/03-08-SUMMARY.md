@@ -54,4 +54,4 @@ status: waiting-for-owner
 ## Known Limits
 - The owner played on the computer: "chơi tốt", and "Vừa rồi" after people were made smaller and rackets larger. Not answered yet: levels, partner, length of a match. BOT-01 waits for that, CTL-03 for a real phone
 - Equal players need about 14 to 20 minutes for a match
-- Nobody has listened to the sounds yet: they were measured, not heard. The owner decides whether they please
+- The owner listened on the computer on 2026-12-25: "nghe hay rồi" (sounds good). Not heard on a phone yet

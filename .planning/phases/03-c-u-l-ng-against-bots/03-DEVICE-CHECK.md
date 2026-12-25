@@ -34,4 +34,5 @@ On a trusted Wi-Fi: `npm run dev:lan`, open the network address with `/?debug=1`
 | General, owner on the computer, 2026-12-25 | "chơi tốt nhưng người hơi to, vợt hơi nhỏ" (plays well, but people a bit big and rackets a bit small). Changed: people 18 % smaller in the hall, rackets 31 % larger and held out to the side; reach and speed unchanged. Owner after the change: "Vừa rồi" (just right) |
 | Is a match too long? Two equal players need about 14 to 19 minutes | |
 | Are sounds wanted (hits, calls)? They can be made in code without downloads | Yes (2026-12-25). Added |
-| Do the sounds please, and is one too loud or too quiet? On a phone: are they heard after the first tap? | |
+| Do the sounds please, and is one too loud or too quiet? | Owner on the computer, 2026-12-25: "nghe hay rồi" (sounds good). Nothing to change |
+| On a phone: are the sounds heard after the first tap? | |

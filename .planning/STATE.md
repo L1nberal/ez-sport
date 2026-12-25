@@ -71,7 +71,7 @@ Recent decisions affecting current work:
 
 ### Pending Todos
 
-- Phase 3: owner approved play and sizes on the computer (2026-12-25). Open: levels, partner, match length, whether the sounds please, and a real phone. Questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
+- Phase 3: owner approved play and sizes on the computer (2026-12-25). The owner also likes the sounds (2026-12-25). Open: levels, partner, match length, and a real phone. Questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
 - Real-phone check for 02-07 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/02-beautiful-n-ng-and-your-chibi/02-DEVICE-CHECK.md`. Afterwards finish 02-07-SUMMARY.md and close Phase 2.
 - The first camera drag after loading still sometimes takes one 33 ms frame (see 02-VISUAL-CHECK.md)
 - Real-phone check for 01-05 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/01-walkable-campus/01-DEVICE-CHECK.md`. Afterwards write 01-05-SUMMARY.md and close Phase 1.
