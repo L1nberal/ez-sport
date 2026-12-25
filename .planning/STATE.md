@@ -68,6 +68,7 @@ Recent decisions affecting current work:
 - [Phase 2]: Owner chose to start 02-02 without a phone measurement (2026-12-24)
 - [Phase 3]: Planned before the phone checks of Phases 1 and 2, which the owner postponed (2026-12-24)
 - [Phase 3]: Matches are played in a hall of their own with a view of the river; games to 15 with cap 21; sound made in code, added when the owner asked (2026-12-25)
+- [Phase 4]: Planned (2026-12-26): own protocol over `ws` instead of Colyseus; page on Cloudflare, server on Fly.io Singapore. Package, hosts and costs still need the owner's yes
 
 ### Pending Todos
 
