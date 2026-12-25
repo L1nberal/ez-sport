@@ -2349,3 +2349,59 @@ kbd {
     top: calc(var(--top) + 58px);
   }
 }
+
+/* How loud the game is. */
+.panel .sound {
+  --accent: #0f172a;
+  width: min(360px, 100%);
+}
+
+.sound-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.sound .sound-control {
+  margin-bottom: 18px;
+}
+
+.sound-switch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #0f172a;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.sound-switch:active {
+  transform: scale(0.94);
+}
+
+.sound-switch canvas[hidden] {
+  display: none;
+}
+
+.sound-volume {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: #047857;
+  cursor: pointer;
+}
+
+@media (max-height: 500px) {
+  .sound-control {
+    margin-top: 6px;
+  }
+
+  .sound-switch {
+    width: 44px;
+    height: 44px;
+  }
+}

@@ -1,4 +1,5 @@
 import { createLocalSession, createMatch, type MatchEvent, type MatchSession, type MatchState, servePower } from '@racket/shared';
+import type { Sound } from '../audio/sound.ts';
 import { matchOf, practiceOf } from '../hall/roster.ts';
 import { vi } from '../i18n/vi.ts';
 import type { Store } from '../profile/store.ts';
@@ -25,7 +26,7 @@ export interface Guide {
 }
 
 /** Leads through moving, the three shots, the serve and the scoring, on the court itself. */
-export function createGuide(ui: HTMLElement, store: Store, run: (session: MatchSession) => void): Guide {
+export function createGuide(ui: HTMLElement, store: Store, sound: Sound, run: (session: MatchSession) => void): Guide {
   let done: (() => void) | null = null;
   let step: GuideStep = 'move';
   /** What happens after a pause, and when. */
@@ -63,6 +64,7 @@ export function createGuide(ui: HTMLElement, store: Store, run: (session: MatchS
   const praise = () => {
     if (next) return;
     card.note(vi.guide.good);
+    sound.play('good');
     next = { left: PRAISE, act: () => enter(GUIDE_STEPS[GUIDE_STEPS.indexOf(step) + 1]!) };
   };
   const again = (text: string) => {

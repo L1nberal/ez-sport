@@ -6,6 +6,7 @@ import { createHallBar } from '../ui/hallBar.ts';
 import { createPausePanel } from '../ui/pausePanel.ts';
 import { createResultPanel, type Result } from '../ui/resultPanel.ts';
 import { createScoreboard } from '../ui/scoreboard.ts';
+import { createSoundControl } from '../ui/soundControl.ts';
 import { createServeMeter } from '../ui/serveMeter.ts';
 import { createGuide } from './guide.ts';
 import type { Shell } from './place.ts';
@@ -31,7 +32,7 @@ export interface MatchFlow {
 
 /** What surrounds the rallies: guide, score, calls, breaks and the result. `run` puts a session on the court. */
 export function createMatchFlow(shell: Shell, run: (session: MatchSession) => void, settle: () => void, leave: () => void): MatchFlow {
-  const { ui, store } = shell;
+  const { ui, store, sound } = shell;
   let kind: 'idle' | 'practice' | 'match' = 'idle';
   let choice: Choice = { mode: 'singles', level: 'easy' };
   /** The match, also while the guide has the court. */
@@ -51,7 +52,7 @@ export function createMatchFlow(shell: Shell, run: (session: MatchSession) => vo
     current = session;
     run(session);
   };
-  const guide = createGuide(ui, store, put);
+  const guide = createGuide(ui, store, sound, put);
 
   const goOut = () => {
     stop();
@@ -81,6 +82,7 @@ export function createMatchFlow(shell: Shell, run: (session: MatchSession) => vo
   };
   const showResult = () => {
     if (!result || covered) return;
+    if (!shown && result.coins > 0) window.setTimeout(() => sound.play('coins'), 900);
     shown = true;
     call.hide();
     meter.show(null);
@@ -97,7 +99,7 @@ export function createMatchFlow(shell: Shell, run: (session: MatchSession) => vo
     count = 3 * COUNT;
     settle();
   };
-  const pause = createPausePanel(ui, (answer) => {
+  const pause = createPausePanel(ui, createSoundControl(store, sound), (answer) => {
     if (answer === 'resume') goOn();
     if (answer === 'giveUp') {
       decide(true);
@@ -214,8 +216,13 @@ export function createMatchFlow(shell: Shell, run: (session: MatchSession) => vo
       const first = count === 3 * COUNT;
       count -= dt;
       const now = Math.ceil(count / COUNT);
-      if (count <= 0) call.hide();
-      else if (first || now !== before) call.show(String(now), '', 'plain', COUNT + 1);
+      if (count <= 0) {
+        call.hide();
+        sound.play('go');
+      } else if (first || now !== before) {
+        call.show(String(now), '', 'plain', COUNT + 1);
+        sound.play('count');
+      }
     },
     stop,
   };

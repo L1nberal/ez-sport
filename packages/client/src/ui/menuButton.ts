@@ -3,10 +3,10 @@ import { el, onPress } from './dom.ts';
 import { createGlyph } from './icons.ts';
 
 /** A round button with a small menu below it. */
-export function createMenuButton(parent: HTMLElement, choices: { readonly code: () => void; readonly credits: () => void }): { readonly element: HTMLElement } {
+export function createMenuButton(parent: HTMLElement, choices: { readonly code: () => void; readonly credits: () => void; readonly sound: () => void }): { readonly element: HTMLElement } {
   const button = el('button', 'round-button menu-button glass', createGlyph('menu', 26));
   button.setAttribute('aria-label', vi.menu.button);
-  const items = (['code', 'credits'] as const).map((id) => {
+  const items = (['code', 'credits', 'sound'] as const).map((id) => {
     const item = el('button', 'menu-item', vi.menu[id]);
     onPress(item, (event) => {
       if (event.detail === 0) button.focus(); // keyboard: come back here after the dialog

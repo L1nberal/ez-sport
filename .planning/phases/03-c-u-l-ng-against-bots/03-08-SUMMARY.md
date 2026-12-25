@@ -41,7 +41,17 @@ status: waiting-for-owner
 - The memory test allowed 2 more textures. Every face loads an open and a closed picture when first seen, so it now allows 8, and plays 12 more points so that a real leak would exceed that
 - One unit test that plays whole matches got 30 s instead of 5 s: it ran out of time when the machine was busy
 
+## Added Afterwards: Sound (C-13, asked for by the owner on 2026-12-25)
+- 27 sounds and 6 backgrounds made in code (`client/src/audio/synth.ts`) by a worker when the game starts; no downloads, no packages
+- Hall: strings for clear, drop, smash and serve, swing, net, floor, shoes, points, games, applause, echo; the crowd gets quieter at game point. Heard from where the player stands
+- Campus: steps, jumps, buttons, snacks, fountain, river, the dragon's fire, birds by day and crickets by night
+- Volume and switch in the menu and in the break of a match, kept in the save (`volume`, `muted`). A hidden tab is silent
+- Measured at the output, computer and phone size: highest peak 0.57 of 1 in a match, so nothing is cut off
+- Starting the sound at the first press cost one frame of 117 to 150 ms; it happens behind the loading screen now, and 30 s of running are back at 33 ms for the slowest frame
+- The whole browser suite passed (191, 17 skipped) before that last change; afterwards the tests for sound, hall, match, breaks, recovery and credits and the 30 s run on the campus were repeated
+- Measuring found that the echo and all backgrounds did not start, because the echo needs the sample rate of the device; fixed, and `e2e/sound.spec.ts` checks it now
+
 ## Known Limits
-- The owner played on the computer: "chơi tốt", and "Vừa rồi" after people were made smaller and rackets larger. Not answered yet: levels, partner, length of a match, sound. BOT-01 waits for that, CTL-03 for a real phone
+- The owner played on the computer: "chơi tốt", and "Vừa rồi" after people were made smaller and rackets larger. Not answered yet: levels, partner, length of a match. BOT-01 waits for that, CTL-03 for a real phone
 - Equal players need about 14 to 20 minutes for a match
-- No sound (C-13)
+- Nobody has listened to the sounds yet: they were measured, not heard. The owner decides whether they please

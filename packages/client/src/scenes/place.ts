@@ -1,4 +1,5 @@
 import type { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import type { Sound } from '../audio/sound.ts';
 import type { Detail } from '../engine/detail.ts';
 import type { Quality } from '../engine/quality.ts';
 import type { Viewport } from '../engine/viewport.ts';
@@ -46,6 +47,7 @@ export interface Shell {
   readonly store: Store;
   readonly viewport: Viewport;
   readonly toast: Toast;
+  readonly sound: Sound;
   readonly keys: KeyboardMouse;
   readonly touch: TouchControls;
   readonly debugging: boolean;

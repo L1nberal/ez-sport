@@ -21,6 +21,7 @@ import {
   type Shuttle,
 } from '@racket/shared';
 import { Color, PerspectiveCamera, PMREMGenerator, Scene, Vector3, type Texture, type WebGLRenderer, type WebGLRenderTarget } from 'three';
+import { createCourtSounds } from '../hall/courtSounds.ts';
 import { COURT_LENS, CourtCamera } from '../engine/courtCamera.ts';
 import { buildHall } from '../hall/buildHall.ts';
 import { cityTarget } from '../hall/cityWindow.ts';
@@ -98,6 +99,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
   const feeder = createFeeder();
   const marks = createCourtMarks();
   const effects = createEffects(calm);
+  const sounds = createCourtSounds(shell.sound);
   const bubble = el('div', 'bubble', el('span', 'bubble-text', vi.match.mine));
   ui.prepend(bubble);
   const above = new Vector3();
@@ -233,6 +235,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
     const events = session.advance();
     const { state } = session;
     listen(events, state);
+    sounds.heard(events, before, state, me);
     if (session.helper >= 0 && session.helper !== caller) calling = 0.9;
     caller = session.helper;
     flow.heard(events, state);
@@ -301,6 +304,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
     const tense = !state.config.practice && state.phase !== 'over' && isGamePoint(state.score, state.config.rules ?? RULES_3X15);
     tension += ((tense ? 1 : 0) - tension) * (1 - Math.exp(-2.5 * dt));
     hall.setTension(tension);
+    sounds.room(tension);
 
     const body = state.bodies[me]!.move;
     camera.update(body.x, flying.y, body.z >= 0 ? 1 : -1, dt);
@@ -383,6 +387,7 @@ export function createHallPlace(shell: Shell, city: City, leave: () => void): Ha
     },
     enter() {
       active = true;
+      shell.sound.inside(true);
       setLampLevel(LAMPS);
       if (flow.idle) flow.begin('practice');
       controls.enabled = true;

@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import { type Look, FixedLoop, type MatchState, type MoodId, parseLook, type Save, type PlayerState, type Snacks } from '@racket/shared';
+import { createSound, type Sound } from './audio/sound.ts';
 import { DebugOverlay, type FrameStats } from './engine/debugOverlay.ts';
 import { DetailControl, detailLevels } from './engine/detail.ts';
 import { chooseQuality } from './engine/quality.ts';
@@ -63,6 +64,7 @@ export interface GameDebug {
   readonly tags: number;
   /** Geometries and textures on the graphics card. */
   readonly memory: { readonly geometries: number; readonly textures: number };
+  readonly sound: Sound['state'];
   readonly mood: MoodId;
   setMood(id: MoodId): void;
   /** Seconds since the start, for the fire and the light shows. */
@@ -117,6 +119,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     touch.release();
   });
 
+  const sound = createSound(store);
   const blocks = new Set<Reason>();
   const shell: Shell = {
     stage,
@@ -125,6 +128,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     store,
     viewport,
     toast: createToast(ui),
+    sound,
     keys,
     touch,
     debugging,
@@ -183,6 +187,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       },
       clearFrames() {
         frames = [];
+      },
+      get sound() {
+        return sound.state;
       },
       get mood() {
         return campus.mood;
@@ -337,11 +344,13 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       last = 0;
       overlay?.resume();
       shell.block('paused', false);
+      sound.sleep(false);
       request = requestAnimationFrame(frame);
     },
     stop() {
       cancelAnimationFrame(request);
       shell.block('paused', true);
+      sound.sleep(true);
     },
   });
   await lifecycle.begin();

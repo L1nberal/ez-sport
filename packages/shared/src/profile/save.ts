@@ -7,6 +7,7 @@ import { cleanNickname, randomNickname } from './nickname.ts';
 
 export const SAVE_VERSION = 1;
 export const COINS_MAX = 999_999;
+export const VOLUME_MAX = 10;
 export const MATCH_MODES: readonly Mode[] = ['singles', 'doubles'];
 export const LEVEL_IDS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 
@@ -29,6 +30,9 @@ export interface Save {
   readonly matchMode: Mode;
   readonly matchLevel: BotLevel;
   readonly snacks: Snacks;
+  /** How loud the game is, in whole steps up to `VOLUME_MAX`. */
+  readonly volume: number;
+  readonly muted: boolean;
   /** Milliseconds since 1970. The newest one counts. */
   readonly savedAt: number;
 }
@@ -54,6 +58,8 @@ export function newSave(random: () => number): Save {
     matchMode: 'singles',
     matchLevel: 'easy',
     snacks: NO_SNACKS,
+    volume: 7,
+    muted: false,
     savedAt: 0,
   };
 }
@@ -69,7 +75,7 @@ export const cleanCoins = (value: unknown): number =>
 /** Repairs saved data field by field. Null if there is nothing to repair, or if it is newer than this game. */
 export function parseSave(value: unknown, random: () => number): Save | null {
   if (!isRecord(value) || value.version !== SAVE_VERSION) return null;
-  const { guestId, nickname, look, coins, mood, welcomed, reminded, guided, matchMode, matchLevel, snacks, savedAt } = value;
+  const { guestId, nickname, look, coins, mood, welcomed, reminded, guided, matchMode, matchLevel, snacks, volume, muted, savedAt } = value;
   return {
     version: SAVE_VERSION,
     guestId: typeof guestId === 'string' && UUID.test(guestId) ? guestId : randomId(random),
@@ -83,6 +89,8 @@ export function parseSave(value: unknown, random: () => number): Save | null {
     matchMode: MATCH_MODES.find((m) => m === matchMode) ?? 'singles',
     matchLevel: LEVEL_IDS.find((l) => l === matchLevel) ?? 'easy',
     snacks: parseSnacks(snacks),
+    volume: typeof volume === 'number' && Number.isInteger(volume) && volume >= 0 && volume <= VOLUME_MAX ? volume : 7,
+    muted: muted === true,
     savedAt: typeof savedAt === 'number' && Number.isFinite(savedAt) && savedAt > 0 ? savedAt : 0,
   };
 }

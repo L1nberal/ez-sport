@@ -27,7 +27,8 @@ export const vi = {
   blocked: 'Không tới được chỗ này',
   prompt: { action: 'Tìm hiểu', key: 'F' },
   panel: { close: 'Đóng' },
-  menu: { button: 'Mở trình đơn', code: 'Mã nhân vật', credits: 'Giới thiệu và bản quyền' },
+  menu: { button: 'Mở trình đơn', code: 'Mã nhân vật', credits: 'Giới thiệu và bản quyền', sound: 'Âm thanh' },
+  sound: { title: 'Âm thanh', volume: 'Âm lượng', mute: 'Tắt tiếng', unmute: 'Bật tiếng' },
   studio: {
     open: 'Nhân vật của bạn',
     title: 'Nhân vật của bạn',

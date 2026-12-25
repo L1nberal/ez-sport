@@ -67,11 +67,11 @@ Recent decisions affecting current work:
 - [Phase 2]: Mirror water on the high preset only; no fireworks (v2) unless the owner asks
 - [Phase 2]: Owner chose to start 02-02 without a phone measurement (2026-12-24)
 - [Phase 3]: Planned before the phone checks of Phases 1 and 2, which the owner postponed (2026-12-24)
-- [Phase 3]: Matches are played in a hall of their own with a view of the river; games to 15 with cap 21; no sound unless the owner asks
+- [Phase 3]: Matches are played in a hall of their own with a view of the river; games to 15 with cap 21; sound made in code, added when the owner asked (2026-12-25)
 
 ### Pending Todos
 
-- Phase 3: owner approved play and sizes on the computer (2026-12-25). Open: levels, partner, match length, sound, and a real phone. Questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
+- Phase 3: owner approved play and sizes on the computer (2026-12-25). Open: levels, partner, match length, whether the sounds please, and a real phone. Questions: `.planning/phases/03-c-u-l-ng-against-bots/03-DEVICE-CHECK.md`. Afterwards finish 03-08-SUMMARY.md
 - Real-phone check for 02-07 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/02-beautiful-n-ng-and-your-chibi/02-DEVICE-CHECK.md`. Afterwards finish 02-07-SUMMARY.md and close Phase 2.
 - The first camera drag after loading still sometimes takes one 33 ms frame (see 02-VISUAL-CHECK.md)
 - Real-phone check for 01-05 (owner, postponed 2026-12-24). Steps and results table: `.planning/phases/01-walkable-campus/01-DEVICE-CHECK.md`. Afterwards write 01-05-SUMMARY.md and close Phase 1.

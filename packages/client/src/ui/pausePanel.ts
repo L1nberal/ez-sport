@@ -10,7 +10,7 @@ export interface PausePanel {
 }
 
 /** The match stands still. Giving up asks once more. */
-export function createPausePanel(parent: HTMLElement, onAnswer: (answer: 'resume' | 'guide' | 'giveUp') => void): PausePanel {
+export function createPausePanel(parent: HTMLElement, sound: HTMLElement, onAnswer: (answer: 'resume' | 'guide' | 'giveUp') => void): PausePanel {
   const title = el('h2', 'panel-title', vi.pause.title);
   title.id = 'pause-title';
   const resume = el('button', 'action pause-resume', vi.pause.resume);
@@ -20,7 +20,7 @@ export function createPausePanel(parent: HTMLElement, onAnswer: (answer: 'resume
   const sure = el('button', 'action pause-give-up', vi.pause.sure);
   const back = el('button', 'action pause-resume', vi.pause.back);
   const second = el('div', 'pause-buttons', el('p', 'panel-about', vi.pause.ask), back, sure);
-  const card = el('div', 'panel-card pause', title, first, second);
+  const card = el('div', 'panel-card pause', title, first, second, sound);
   let silent = false;
   let answer: 'resume' | 'guide' | 'giveUp' = 'resume';
   const dialog = createDialog(parent, title, card, (open) => {

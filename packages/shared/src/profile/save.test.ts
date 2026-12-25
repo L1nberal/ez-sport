@@ -45,3 +45,10 @@ test('a save from before the matches keeps everything and has not seen the guide
   expect(parseSave(old, Math.random)).toEqual({ ...save, guided: false, matchMode: 'singles', matchLevel: 'easy' });
   expect(parseSave({ ...save, matchMode: 'triples', matchLevel: 9 }, Math.random)).toMatchObject({ matchMode: 'singles', matchLevel: 'easy', coins: 120 });
 });
+
+test('a save from before the sounds is heard at the usual level', () => {
+  const { volume: _v, muted: _m, ...old } = save;
+  expect(parseSave(old, Math.random)).toEqual(save);
+  expect(parseSave({ ...save, volume: 0, muted: true }, Math.random)).toMatchObject({ volume: 0, muted: true });
+  for (const volume of [-1, 11, 2.5, NaN, '7']) expect(parseSave({ ...save, volume }, Math.random)!.volume).toBe(7);
+});

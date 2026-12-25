@@ -8,6 +8,7 @@ import { isTyping } from '../input/keyboardMouse.ts';
 import { vi } from '../i18n/vi.ts';
 import { createHud } from '../ui/hud.ts';
 import { createCreditsPanel } from '../ui/creditsPanel.ts';
+import { createSoundPanel } from '../ui/soundPanel.ts';
 import { createStallPanel } from '../ui/stallPanel.ts';
 import { createSnackEffects } from '../world/snackEffects.ts';
 import { createInfoPanel } from '../ui/infoPanel.ts';
@@ -23,6 +24,7 @@ import { createZonePrompt } from '../ui/zonePrompt.ts';
 import { buildCampus } from '../world/buildCampus.ts';
 import { createChibi } from '../world/chibi/index.ts';
 import { createNameTag } from '../world/nameTag.ts';
+import { firePhase } from '../world/fire.ts';
 import { createRunMarker } from '../world/runMarker.ts';
 import { playerAt, setWorldDetail, wallsOpen } from '../world/stage.ts';
 import { addDaylight } from '../world/sky.ts';
@@ -44,6 +46,8 @@ const PHOTOS = {
 /** How often the time left of a snack is written down, and how far apart the puffs are. */
 const KEEP_SECONDS = 5;
 const PUFF_METRES = 0.75;
+/** From one foot to the other. */
+const FOOTFALL = 2.03;
 
 export interface CampusPlace extends Place, City {
   readonly player: PlayerState;
@@ -68,7 +72,7 @@ export interface CampusPlace extends Place, City {
 
 /** The campus: walking about, the places in it, and the player's own things. */
 export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPlace {
-  const { ui, quality, store, viewport, toast, keys, touch, block } = shell;
+  const { ui, quality, store, viewport, toast, sound, keys, touch, block } = shell;
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
   const daylight = addDaylight(scene, quality, store.save.mood);
@@ -121,7 +125,8 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   });
   moodButton.mood = mood;
   const credits = createCreditsPanel(ui, (open) => block('panel', open));
-  const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open });
+  const soundPanel = createSoundPanel(ui, store, sound, (open) => block('panel', open));
+  const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open, sound: soundPanel.open });
   const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element], onRunTo);
   const studio = createStudio(ui, {
     current: () => store.save,
@@ -182,6 +187,8 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       store.update(bought);
       campus.people.find((p) => p.id === id)?.chibi.gesture('wave');
       avatar.gesture('eat');
+      sound.play('coins');
+      window.setTimeout(() => sound.play('munch'), 450);
       avatar.cheer();
       toast.show(vi.stalls.eaten[id]);
     },
@@ -208,6 +215,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
 
   let movedFor = 0;
   let ran = 0;
+  let walked = 0;
   /** The automatic run steers, unless the player does. */
   const steer = (manual: MoveInput): MoveInput => {
     if (!autoRun.active) return manual;
@@ -235,7 +243,15 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       }
     }
     if (snacks.drinks > 0 && previous.grounded && !current.grounded) effects.splash(current.x, current.z);
-    ran += Math.hypot(current.x - previous.x, current.z - previous.z);
+    const moved = Math.hypot(current.x - previous.x, current.z - previous.z);
+    ran += moved;
+    if (current.grounded && moved > 0.01) walked += moved;
+    if (walked > FOOTFALL) {
+      walked %= FOOTFALL;
+      sound.play('step', { pitch: 0.9 + Math.random() * 0.2 });
+    }
+    if (previous.grounded && !current.grounded) sound.play('jump');
+    if (!previous.grounded && current.grounded) sound.play('land');
     if (snacks.fishball > 0 && current.grounded && ran > PUFF_METRES) {
       ran = 0;
       effects.puff(current.x, current.z);
@@ -255,6 +271,17 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   camera.snapTo(current);
   let time = 0;
   let shownFacing = current.facing;
+  /** The city as it sounds from here. */
+  const listen = ({ x, z }: { readonly x: number; readonly z: number }) => {
+    const north = Math.min(1, Math.max(0, (30 - z) / 66));
+    sound.around({
+      river: 0.25 + 0.75 * north,
+      fountain: 1 / (1 + (Math.hypot(x - CAMPUS.fountain.x, z - CAMPUS.fountain.z) / 7) ** 2),
+      fire: firePhase(time) * (0.15 + 0.85 * north * north),
+      birds: mood === 'day' ? 1 : mood === 'sunset' ? 0.5 : 0,
+      crickets: mood === 'night' ? 1 : mood === 'sunset' ? 0.4 : 0,
+    });
+  };
   const draw = (alpha: number, dt: number) => {
     time += dt;
     const shown = {
@@ -279,6 +306,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       dt,
     );
     campus.animate(time, dt, shown);
+    listen(shown);
     daylight.animate(time, dt);
     daylight.follow(shown.x, shown.z);
     camera.update(shown, dt);
@@ -348,6 +376,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     },
     enter() {
       active = true;
+      sound.inside(false);
       daylight.refresh();
     },
     leave() {
@@ -406,6 +435,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       panel.close();
       stall.close();
       credits.close();
+      soundPanel.close();
       saveCode.close();
     },
   };

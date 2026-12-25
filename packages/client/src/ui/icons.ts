@@ -10,6 +10,17 @@ const circle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) 
   ctx.fill();
 };
 
+const speaker = (ctx: CanvasRenderingContext2D) => {
+  ctx.beginPath();
+  ctx.moveTo(3, 9.2);
+  ctx.lineTo(6.6, 9.2);
+  ctx.lineTo(11.4, 4.8);
+  ctx.lineTo(11.4, 19.2);
+  ctx.lineTo(6.6, 14.8);
+  ctx.lineTo(3, 14.8);
+  ctx.fill();
+};
+
 /** White drawings on a 24 x 24 grid. `hole` is the colour behind them. */
 const DRAWINGS: Record<ZoneId, (ctx: CanvasRenderingContext2D, hole: string) => void> = {
   badminton(ctx, hole) {
@@ -100,6 +111,24 @@ const GLYPHS = {
       ctx.moveTo(5, y);
       ctx.lineTo(19, y);
     }
+    ctx.stroke();
+  },
+  sound(ctx: CanvasRenderingContext2D) {
+    speaker(ctx);
+    ctx.lineWidth = 1.8;
+    for (const r of [4.6, 8.6]) {
+      ctx.beginPath();
+      ctx.arc(12, 12, r, -0.85, 0.85);
+      ctx.stroke();
+    }
+  },
+  silent(ctx: CanvasRenderingContext2D) {
+    speaker(ctx);
+    ctx.beginPath();
+    ctx.moveTo(15.5, 9);
+    ctx.lineTo(21, 15);
+    ctx.moveTo(21, 9);
+    ctx.lineTo(15.5, 15);
     ctx.stroke();
   },
   info(ctx: CanvasRenderingContext2D) {
