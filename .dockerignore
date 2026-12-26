@@ -1,0 +1,11 @@
+# Nothing leaves this computer but these.
+*
+!node_modules
+node_modules/*
+!node_modules/ws
+!packages
+packages/*
+!packages/server
+packages/server/*
+!packages/server/package.json
+!packages/server/dist

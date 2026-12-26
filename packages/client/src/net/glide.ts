@@ -18,6 +18,8 @@ const CLOCK_RATE = 0.08;
 const ARRIVALS = 30;
 /** How fast a wrong guess is made good, in milliseconds. */
 const CORRECT_MS = 120;
+/** But never faster than this, in metres per millisecond: after a pause people hurry, they do not leap. */
+const CORRECT_SPEED = 0.012;
 const KEPT = 16;
 const { gravity, jumpSpeed } = CAMPUS.player;
 const G = gravity / 1e6;
@@ -53,8 +55,8 @@ export class Glide {
   #time = -Infinity;
   /** What is shown minus what the positions say. Fades away. */
   #aside = { x: 0, z: 0 };
-  /** The last picture was a guess that the news may have proved wrong. */
-  #guessed = false;
+  /** The last picture was a guess from here, which newer positions may prove wrong. */
+  #guess: Mark | null = null;
   /** Direction of the last movement. */
   #course = 0;
   readonly #shown: Shown;
@@ -70,7 +72,7 @@ export class Glide {
     this.#marks = [{ pose, time: -Infinity, rest: true }];
     this.#offset = null;
     this.#offsets = [];
-    this.#guessed = false;
+    this.#guess = null;
     const near = Math.hypot(x - pose.x, z - pose.z) <= GAP_METRES;
     this.#aside.x = near ? x - pose.x : 0;
     this.#aside.z = near ? z - pose.z : 0;
@@ -92,7 +94,7 @@ export class Glide {
     if (Math.hypot(pose.x - last.pose.x, pose.z - last.pose.z) > GAP_METRES || (!last.rest && time - last.time > GAP_MS)) {
       this.#marks = [{ pose, time, rest }];
       this.#aside.x = this.#aside.z = 0;
-      this.#guessed = false;
+      this.#guess = null;
       return;
     }
     // The walk began just now, not when the last one ended.
@@ -118,19 +120,21 @@ export class Glide {
     else if (next === 0) this.#rest(marks[0]!.pose);
     else this.#beyond(time);
 
-    if (this.#guessed && next > 0) {
+    const last = marks.at(-1)!;
+    if (this.#guess && this.#guess !== last) {
       // Goes on from where the guess ended.
-      this.#guessed = false;
+      this.#guess = null;
       const fresh = dt < CORRECT_MS;
       this.#aside.x = fresh ? x + Math.sin(this.#course) * ahead - shown.x : 0;
       this.#aside.z = fresh ? z + Math.cos(this.#course) * ahead - shown.z : 0;
       if (Math.hypot(this.#aside.x, this.#aside.z) > GAP_METRES) this.#aside.x = this.#aside.z = 0;
     } else {
-      const left = Number.isFinite(dt) ? Math.exp(-dt / CORRECT_MS) : 0;
+      const off = Math.hypot(this.#aside.x, this.#aside.z);
+      const left = Number.isFinite(dt) && off > 0 ? Math.max(Math.exp(-dt / CORRECT_MS), 1 - (CORRECT_SPEED * dt) / off) : 0;
       this.#aside.x *= left;
       this.#aside.z *= left;
     }
-    if (next === -1) this.#guessed = true;
+    if (next === -1) this.#guess = last;
     shown.x += this.#aside.x;
     shown.z += this.#aside.z;
     shown.facing = mixAngle(0, shown.facing, 1);

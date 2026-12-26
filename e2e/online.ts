@@ -1,12 +1,13 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { type AddressInfo, connect, createServer as createLine, type Server, type Socket } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { type Page, test as base } from '@playwright/test';
 import { DEFAULT_LOOK, EXPRESSIONS, HAIR_COLORS, HAIR_STYLES, type Look, packStep, type Pose, PROTOCOL_VERSION, SHIRT_COLORS, writeMessage } from '@racket/shared';
 import { preview } from 'vite';
 import { WebSocket } from 'ws';
+import { slowLine } from '../tools/slowLine.ts';
 import { open } from './game.ts';
 
 const CLIENT = fileURLToPath(new URL('../packages/client', import.meta.url));
@@ -18,6 +19,23 @@ async function freePort(): Promise<number> {
   const { port } = server.address() as AddressInfo;
   await new Promise((resolve) => server.close(resolve));
   return port;
+}
+
+/** A mobile network in front of the server. */
+async function slowDown(to: number): Promise<Server> {
+  const ends = (from: Socket, into: Socket) => {
+    const later = slowLine();
+    from.on('data', (data) => later(() => into.write(data)));
+    from.on('close', () => later(() => into.destroy()));
+    from.on('error', () => from.destroy());
+  };
+  const server = createLine((near) => {
+    const far = connect(to, '127.0.0.1');
+    ends(near, far);
+    ends(far, near);
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return server;
 }
 
 /** A player without a page. */
@@ -48,9 +66,11 @@ export interface World {
 }
 
 /** Every test has a game server and a page host of its own, so that nobody else is counted. */
-export const test = base.extend<{ world: World; channelSize: number }>({
+export const test = base.extend<{ world: World; channelSize: number; slow: boolean }>({
+  /** Everybody is on a mobile network. */
+  slow: [false, { option: true }],
   channelSize: [40, { option: true }],
-  world: async ({ browser, contextOptions, channelSize }, use) => {
+  world: async ({ browser, contextOptions, channelSize, slow }, use) => {
     const port = await freePort();
     let server: ChildProcess | null = null;
     const start = async () => {
@@ -64,7 +84,8 @@ export const test = base.extend<{ world: World; channelSize: number }>({
       server = null;
       await gone;
     };
-    const target = `127.0.0.1:${port}`;
+    const network = slow ? await slowDown(port) : null;
+    const target = `127.0.0.1:${network ? (network.address() as AddressInfo).port : port}`;
     const host = await preview({
       root: CLIENT,
       logLevel: 'silent',
@@ -125,6 +146,7 @@ export const test = base.extend<{ world: World; channelSize: number }>({
       for (const context of contexts) await context.close();
       await stop();
       await host.close();
+      network?.close();
     }
   },
 });

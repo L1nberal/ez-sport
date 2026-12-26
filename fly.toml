@@ -1,0 +1,36 @@
+# The game server on Fly.io. How to use it: docs/deploy.md
+app = "CHOOSE-A-NAME"
+primary_region = "sin" # Singapore
+kill_signal = "SIGTERM"
+kill_timeout = 10 # the server needs at most 4 s to say goodbye
+
+[deploy]
+  strategy = "rolling" # never two servers at once: that would be two campuses
+
+[env]
+  TRUST_PROXY = "1" # Fly.io says where visitors come from
+  ALLOWED_ORIGINS = "https://CHOOSE-A-NAME.workers.dev" # the page
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  # A little above the limits of the server itself (200 players), so that it can tell people that it is full.
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 250
+    hard_limit = 300
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

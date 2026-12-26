@@ -12,6 +12,8 @@ Needs Node 22.18 or newer. Run `npm ci` first.
 | `npm run dev` | Client on http://localhost:5180 and server on port 2567 |
 | `npm run dev:lan` | Same, with the client also reachable from phones on the same Wi-Fi |
 | `npm run build` | Production build of client and server |
+| `npm run build:public` | The page for the internet, see `docs/deploy.md` |
+| `npm run crowd -- 100 60` | 100 simulated people for 60 seconds, measures the built server |
 | `npm start` | Run the built server |
 | `npm run typecheck` | Check types in every package |
 | `npm test` | Unit tests |

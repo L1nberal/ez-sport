@@ -153,3 +153,19 @@ test('on a new line a person glides over from where they stood', () => {
   expect(later.at(-1)!.x).toBeCloseTo(5, 2);
   for (const v of speeds(later)) expect(v).toBeLessThan(2);
 });
+
+test('after a pause of the network people hurry to where they are, without a leap', () => {
+  const pause = (i: number) => (i >= 10 && i < 16 ? 50 + (16 - i) * 100 : 50);
+  const frames = play(new Glide(at(0)), send((ms) => at(0.0092 * ms), 0, 4000, pause), 0, 5000);
+  expect(Math.max(...speeds(frames))).toBeLessThan(9.2 + 13);
+  expect(Math.min(...speeds(frames))).toBeGreaterThanOrEqual(0);
+  expect(frames.find((f) => f.ms > 2400)!.x).toBeCloseTo(0.0092 * (2400 - 300), 0);
+  expect(frames.at(-1)!.x).toBeCloseTo(36.8);
+});
+
+test('news that comes too late, piece by piece, does not make anybody leap', () => {
+  const late = (i: number) => (i >= 10 && i < 22 ? 480 : 50);
+  const frames = play(new Glide(at(0)), send((ms) => at(0.0092 * ms), 0, 4000, late), 0, 5000);
+  expect(Math.max(...speeds(frames))).toBeLessThan(9.2 + 13);
+  expect(Math.min(...speeds(frames))).toBeGreaterThanOrEqual(0);
+});

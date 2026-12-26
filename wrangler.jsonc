@@ -1,0 +1,12 @@
+// The page on Cloudflare: only files, no code runs there. How to use it: docs/deploy.md
+{
+  "name": "choose-a-name",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./packages/client/dist-public",
+    // An old page that asks for a file that is gone must hear so (it then offers the new version).
+    "not_found_handling": "none"
+  }
+}
