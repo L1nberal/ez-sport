@@ -1,4 +1,4 @@
-import { cleanNickname, NICKNAME_MAX, nicknameLength } from '@racket/shared';
+import { cleanNickname, isOffensive, NICKNAME_MAX, nicknameLength } from '@racket/shared';
 import { vi } from '../i18n/vi.ts';
 import { el } from './dom.ts';
 
@@ -34,10 +34,14 @@ export function createNicknameField(onName: (nickname: string) => void, onEnter:
 
   let composing = false;
   let current = '';
-  const complain = (wrong: boolean) => {
-    help.textContent = wrong ? vi.nickname.wrong : vi.nickname.help;
-    element.classList.toggle('is-wrong', wrong);
-    input.setAttribute('aria-invalid', String(wrong));
+  type Problem = 'wrong' | 'offensive';
+  let problem: Problem | null = null;
+  const problemOf = (name: string | null): Problem | null => (name === null ? 'wrong' : isOffensive(name) ? 'offensive' : null);
+  const complain = (next: Problem | null) => {
+    problem = next;
+    help.textContent = vi.nickname[next ?? 'help'];
+    element.classList.toggle('is-wrong', next !== null);
+    input.setAttribute('aria-invalid', String(next !== null));
   };
   const measure = () => {
     const length = nicknameLength(input.value.normalize('NFC').trim());
@@ -47,8 +51,9 @@ export function createNicknameField(onName: (nickname: string) => void, onEnter:
   const commit = () => {
     if (composing) return false;
     const name = cleanNickname(input.value);
-    complain(name === null);
-    if (name === null) return false;
+    const found = problemOf(name);
+    complain(found);
+    if (name === null || found) return false;
     if (input.value !== name) input.value = name;
     measure();
     if (name !== current) {
@@ -65,7 +70,10 @@ export function createNicknameField(onName: (nickname: string) => void, onEnter:
   });
   input.addEventListener('input', () => {
     measure();
-    if (!composing && element.classList.contains('is-wrong')) complain(cleanNickname(input.value) === null);
+    if (composing || !problem) return;
+    // Words on the way to a harmless one are nobody's business: only a message that is there may stay.
+    const now = problemOf(cleanNickname(input.value));
+    complain(now === 'offensive' && problem !== now ? null : now);
   });
   input.addEventListener('keydown', (event) => {
     // While a word is being composed, Enter only accepts that word. Safari reports it as key 229.
@@ -84,7 +92,7 @@ export function createNicknameField(onName: (nickname: string) => void, onEnter:
       if (document.activeElement === input && !force) return;
       current = nickname;
       input.value = nickname;
-      complain(false);
+      complain(null);
       measure();
     },
     commit,

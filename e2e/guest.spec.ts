@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { encodeSave } from '@racket/shared';
 import { vi } from '../packages/client/src/i18n/vi.ts';
 import { open, player, press } from './game.ts';
 
@@ -113,6 +114,20 @@ test('a code brings the character to another browser, and to a second tab', asyn
   await context.close();
 });
 
+test('a code with an unfriendly name keeps look and coins, with a new name', async ({ page, isMobile }) => {
+  await open(page);
+  await become(page);
+  await openCode(page, isMobile);
+  const code = encodeSave({ ...ME, nickname: 'Admin', coins: 777 });
+  await page.getByLabel(vi.code.paste).fill(code);
+  await expect(page.getByText(vi.code.renamed)).toBeVisible();
+  const name = (await page.locator('.code-preview strong').textContent())!;
+  await press(page.getByRole('button', { name: vi.code.use }), isMobile);
+  await expect.poll(async () => (await save(page)).nickname).toBe(name);
+  expect(name).not.toBe('Admin');
+  expect(await save(page)).toMatchObject({ look: ME.look, coins: 777 });
+});
+
 test('copying the code', async ({ page, isMobile, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(page);
@@ -169,13 +184,13 @@ test('a new visitor on a slow connection walks within half a minute', async ({ p
   const start = Date.now();
   await page.goto('/?debug=1', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 40_000 });
+  const loaded = bytes; // from here on one can walk; the models of the city follow
   const from = await player(page);
   await page.keyboard.down('KeyW');
   await expect.poll(async () => (await player(page)).z, { timeout: 15_000, intervals: [100] }).toBeLessThan(from.z - 1);
   const seconds = (Date.now() - start) / 1000;
-  const loaded = bytes;
   await page.keyboard.up('KeyW');
-  console.log(`first metre after ${seconds.toFixed(1)} s, ${(loaded / 1000).toFixed(0)} kB`);
+  console.log(`first metre after ${seconds.toFixed(1)} s, ready with ${(loaded / 1000).toFixed(0)} kB`);
   expect(seconds).toBeLessThan(30);
   expect(loaded).toBeLessThan(1_500_000);
 });

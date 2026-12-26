@@ -116,7 +116,7 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
   const described = ({ id, name, look, shown }: Member): Person => ({ id, name, look, pose: shown });
   const online = (): string => {
     const counts = [...channels].map(([number, people]): ChannelCount => [number, people.size]).sort((a, b) => a[0] - b[0]);
-    return writeMessage({ t: 'online', total: members.size, channels: counts });
+    return writeMessage({ t: 'online', total: members.size, size, channels: counts });
   };
 
   const nextId = () => {
@@ -265,11 +265,13 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
       if (!member || member.channel === channel) return;
       if (!hasRoom(channel)) {
         tell(member, { t: 'refused', why: 'full' });
+        send(id, online());
         return;
       }
       unsettle(member);
       settle(member, channel);
       appear(member);
+      send(id, online());
     },
     tick() {
       const at = now();

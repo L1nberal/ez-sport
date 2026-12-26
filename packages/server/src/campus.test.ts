@@ -60,7 +60,7 @@ test('people see each other come, move and go', () => {
 test('the 41st person opens a second channel, and an empty one closes', () => {
   const ids = Array.from({ length: 41 }, () => campus.enter(visitor()));
   run(10);
-  expect(told(ids[0]!, 'online').at(-1)).toEqual({ t: 'online', total: 41, channels: [[1, 40], [2, 1]] });
+  expect(told(ids[0]!, 'online').at(-1)).toEqual({ t: 'online', total: 41, size: 40, channels: [[1, 40], [2, 1]] });
   expect(told(ids[40]!, 'welcome')).toMatchObject([{ channel: 2, people: [] }]);
   // Now there is room in the fuller one again.
   campus.leave(ids[3]!);

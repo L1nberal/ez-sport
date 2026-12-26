@@ -44,7 +44,8 @@ export type ServerMessage =
   | { readonly t: 'join'; readonly person: Person }
   | { readonly t: 'leave'; readonly id: number }
   | { readonly t: 'me'; readonly id: number; readonly name: string; readonly look: Look }
-  | { readonly t: 'online'; readonly total: number; readonly channels: readonly ChannelCount[] }
+  /** `size` is how many people a channel holds. */
+  | { readonly t: 'online'; readonly total: number; readonly size: number; readonly channels: readonly ChannelCount[] }
   | { readonly t: 'refused'; readonly why: Refusal };
 
 type Fields = Record<string, unknown>;
@@ -137,7 +138,7 @@ export function readServer(text: string): ServerMessage | null {
     }
     case 'online': {
       const channels = all(m.channels, (c): ChannelCount | null => (Array.isArray(c) && c.length === 2 && isCount(c[0], 1) && isCount(c[1]) ? [c[0], c[1]] : null));
-      return isCount(m.total) && channels ? { t: 'online', total: m.total, channels } : null;
+      return isCount(m.total) && isCount(m.size, 1) && channels ? { t: 'online', total: m.total, size: m.size, channels } : null;
     }
     case 'refused': {
       const why = REFUSALS.find((r) => r === m.why);

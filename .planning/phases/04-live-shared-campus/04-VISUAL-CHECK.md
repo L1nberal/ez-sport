@@ -16,3 +16,10 @@ Pictures from the built game with a real server and players without a page, comp
 After the names were changed, 1, 10 and 39 people were looked at again by day only; the change does not touch colours.
 
 Known and left: names can lie under the buttons of the interface, such as "Cá viên chiên". String lights are drawn in front of names behind them.
+
+## 04-04, 2026-12-26
+
+| Looked at | Judgement |
+|---|---|
+| Channels: two, three and six of them, alone, both sizes | Clear: own one green, full ones orange. On the phone exactly two rows were visible and nothing said that there are more; now the third looks out from below |
+| Nickname page: advice and refusal, both sizes | Fits, two lines at most |

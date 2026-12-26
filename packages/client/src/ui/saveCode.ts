@@ -1,4 +1,4 @@
-import { type Decoded, decodeSave, encodeSave, type Save } from '@racket/shared';
+import { type Decoded, decodeSave, encodeSave, isOffensive, randomNickname, type Save } from '@racket/shared';
 import { vi } from '../i18n/vi.ts';
 import { createDialog, type Dialog } from './dialog.ts';
 import { el, onPress } from './dom.ts';
@@ -56,7 +56,9 @@ export function createSaveCode(
   const read = () => {
     const result = paste.value.trim() ? decodeSave(paste.value) : null;
     found = typeof result === 'object' ? result : null;
-    problem.textContent = typeof result === 'string' ? vi.code[result] : '';
+    const renamed = found !== null && isOffensive(found.nickname);
+    if (found && renamed) found = { ...found, nickname: randomNickname(Math.random) };
+    problem.textContent = typeof result === 'string' ? vi.code[result] : renamed ? vi.code.renamed : '';
     preview.hidden = !found;
     if (!found) return;
     paintPortrait(picture, found.look);

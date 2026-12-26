@@ -6,6 +6,7 @@ import { STUDIO_ROOM, StudioView } from '../engine/studioView.ts';
 import { cameraRelative } from '../input/cameraRelative.ts';
 import { isTyping } from '../input/keyboardMouse.ts';
 import { vi } from '../i18n/vi.ts';
+import { createChannelPanel } from '../ui/channelPanel.ts';
 import { createHud } from '../ui/hud.ts';
 import { createCreditsPanel } from '../ui/creditsPanel.ts';
 import { createSoundPanel } from '../ui/soundPanel.ts';
@@ -50,6 +51,8 @@ const KEEP_SECONDS = 5;
 const PUFF_METRES = 0.75;
 /** Other players this close would stand in the picture of the studio. */
 const STUDIO_CLEAR = 6;
+/** Long enough to read why others see another name. */
+const RENAMED_MS = 6000;
 /** From one foot to the other. */
 const FOOTFALL = 2.03;
 
@@ -142,7 +145,9 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   const credits = createCreditsPanel(ui, (open) => block('panel', open));
   const soundPanel = createSoundPanel(ui, store, sound, (open) => block('panel', open));
   const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open, sound: soundPanel.open });
-  const onlineBadge = createOnlineBadge(ui);
+  const channels = createChannelPanel(ui, online, (message) => toast.show(message), (open) => block('panel', open));
+  const onlineBadge = createOnlineBadge(ui, channels.open);
+  online.onRenamed((name) => toast.show(`${vi.nickname.renamed} ${name}`, RENAMED_MS));
   online.onNews(() => onlineBadge.show(online.state === 'online' ? online.total : null));
   const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element, onlineBadge.element], onRunTo);
   const studio = createStudio(ui, {
@@ -465,6 +470,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       credits.close();
       soundPanel.close();
       saveCode.close();
+      channels.close();
     },
   };
 }

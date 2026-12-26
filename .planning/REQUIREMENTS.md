@@ -67,14 +67,14 @@ Requirements for the first public release. Each maps to roadmap phases.
 ### Online
 
 - [x] **ONL-01**: Player sees other online players moving around the campus in real time, with their avatars and name tags
-- [ ] **ONL-02**: Player can see how many people are online; the campus splits into channels when one gets full
+- [x] **ONL-02**: Player can see how many people are online; the campus splits into channels when one gets full
 - [x] **ONL-03**: If the game server cannot be reached, the campus and bot matches still work
 - [ ] **ONL-04**: Player can see a live list of rooms in the arena lobby, create a singles or doubles room, and join from the list or with a room code
 - [ ] **ONL-05**: Player can use quick match to find opponents; labelled bots fill remaining seats after a short wait
 - [ ] **ONL-06**: Players ready up before a countdown starts; nobody can join a match in progress
 - [ ] **ONL-07**: An online match stays in sync for all players and remains playable at 150 ms latency; the server decides hits and score
 - [ ] **ONL-08**: If a player disconnects mid-match, the match ends cleanly: the other side wins in singles, a labelled bot takes the seat in doubles
-- [ ] **ONL-09**: Nicknames are limited in length and filtered for offensive words before other players see them
+- [x] **ONL-09**: Nicknames are limited in length and filtered for offensive words before other players see them
 
 ### Guest Play
 
@@ -176,14 +176,14 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOT-03 | Phase 3 | Complete |
 | BOT-04 | Phase 3 | Complete |
 | ONL-01 | Phase 4 | Complete |
-| ONL-02 | Phase 4 | Pending |
+| ONL-02 | Phase 4 | Complete |
 | ONL-03 | Phase 4 | Complete |
 | ONL-04 | Phase 5 | Pending |
 | ONL-05 | Phase 5 | Pending |
 | ONL-06 | Phase 5 | Pending |
 | ONL-07 | Phase 5 | Pending |
 | ONL-08 | Phase 5 | Pending |
-| ONL-09 | Phase 4 | Pending |
+| ONL-09 | Phase 4 | Complete |
 | GST-01 | Phase 2 | Complete |
 | GST-02 | Phase 2 | Complete |
 | GST-03 | Phase 2 | Complete |

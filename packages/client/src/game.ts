@@ -295,12 +295,13 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   };
   /** Everything `place` needs on the graphics card, before anybody sees it. */
   const ready = new WeakMap<WebGLRenderer, Set<Place>>();
-  const prepare = async (next: View, place: Place) => {
+  const prepare = async (next: View, place: Place, tooLate = () => false) => {
     const known = ready.get(next.renderer) ?? new Set();
     ready.set(next.renderer, known);
     const level = levels[detailLevel()]!;
     if (!known.has(place)) place.renew(next.renderer);
     await place.prepare?.();
+    if (tooLate()) throw new Error('Too late');
     next.show(place);
     next.setLight(place.light.exposure, place.light.bloom);
     next.setDetail(level);
@@ -321,13 +322,16 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     const old = active;
     await curtain.close(message);
     still = true;
+    /** The player has stayed: whatever is still loading must not take them away. */
+    let over = false;
     try {
       const place = await Promise.race([
         (async () => {
           const found = await find();
+          if (over) throw new Error('Too late');
           old.leave();
           found.enter();
-          await prepare(view, found);
+          await prepare(view, found, () => over);
           return found;
         })(),
         new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('Too slow')), TRAVEL_MS)),
@@ -335,7 +339,9 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       active = place;
     } catch (error) {
       console.warn('The way is closed', error);
+      over = true;
       hall?.leave();
+      if (old !== campus) campus.leave(); // nobody is in two places
       old.enter();
       view.show(old);
       shell.toast.show(vi.hall.failed);

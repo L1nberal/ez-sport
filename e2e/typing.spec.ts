@@ -121,3 +121,39 @@ test('a key held while the field takes over lets go', async ({ page, isMobile })
   expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeLessThan(0.01);
   await page.keyboard.up('KeyW');
 });
+
+test('an unfriendly name is refused and the old one stays, but typing is never interrupted', async ({ page, isMobile }, info) => {
+  await openField(page, isMobile);
+  const old = await nickname(page);
+  // The first word is on the list until the second letter of the next one joins it.
+  await page.keyboard.type('Admin', { delay: 20 });
+  await expect(page.getByText(vi.nickname.offensive)).toBeHidden();
+  await expect(page.getByText(vi.nickname.help)).toBeVisible();
+  await page.screenshot({ path: info.outputPath('help.png'), scale: 'css' });
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(vi.nickname.offensive)).toBeVisible();
+  await expect(studio(page)).toBeVisible();
+  expect(await nickname(page)).toBe(old);
+  await page.screenshot({ path: info.outputPath('refused.png'), scale: 'css' });
+  await page.keyboard.type('ton', { delay: 20 });
+  await expect(page.getByText(vi.nickname.offensive)).toBeHidden();
+  await page.keyboard.press('Enter');
+  await expect(studio(page)).toBeHidden();
+  expect(await nickname(page)).toBe('Adminton');
+});
+
+test('composing through a listed word on the way to a harmless one', async ({ page, isMobile }) => {
+  await openField(page, isMobile);
+  const cdp = await page.context().newCDPSession(page);
+  const messages = await page.evaluateHandle(() => {
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(document.querySelector('#nickname-help')!.textContent!)).observe(document.querySelector('#nickname-help')!, { childList: true });
+    return seen;
+  });
+  await compose(cdp, 'c', 'cu', 'cum', 'cú', 'cúm');
+  await page.keyboard.press('Space');
+  await compose(cdp, 'M', 'Mo', 'Mod', 'Mọ', 'Mọt');
+  expect(await messages.jsonValue()).toEqual([]);
+  await page.keyboard.press('Enter');
+  expect(await nickname(page)).toBe('cúm Mọt');
+});

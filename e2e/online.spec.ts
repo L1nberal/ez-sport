@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { vi } from '../packages/client/src/i18n/vi.ts';
-import { place, player } from './game.ts';
+import { open, place, player, press } from './game.ts';
 import { online, test } from './online.ts';
+import { inHall, openLobby } from './rally.ts';
 
 const badge = (page: Page) => page.locator('.online');
 const shows = (page: Page, total: number) => expect(badge(page)).toHaveText(`${total}${vi.online.count}`, { timeout: 8000 });
@@ -105,4 +106,125 @@ test('the badge fits beside the map and names nobody', async ({ world }, info) =
   expect(boxes.badge.right).toBeLessThanOrEqual(boxes.map.left);
   for (const above of [boxes.mood, boxes.menu]) expect(boxes.badge.top).toBeGreaterThanOrEqual(above.bottom);
   await a.screenshot({ path: info.outputPath('badge.png') });
+});
+
+/** Writes down whenever the other person comes or goes, as `page` sees it. */
+const watch = (page: Page) =>
+  page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { seen: string[] }).seen = seen;
+    let there = window.__game!.online.people.length > 0;
+    setInterval(() => {
+      const { state, people } = window.__game!.online;
+      if (state !== 'online' || people.length > 0 === there) return;
+      there = !there;
+      seen.push(there ? 'came' : 'went');
+    }, 15);
+  });
+const seenBy = (page: Page) => page.evaluate(() => (window as unknown as { seen: string[] }).seen);
+const enterHall = async (page: Page, isMobile: boolean, button: string) => {
+  await openLobby(page, isMobile);
+  await press(page.getByRole('button', { name: button }), isMobile);
+};
+const inCampus = (page: Page) => expect(page.locator('html')).toHaveAttribute('data-place', 'campus', { timeout: 20_000 });
+
+test('to the hall and back: gone once, and back once at the door', async ({ world, isMobile }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  const b = await world.visit();
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  await watch(b);
+  await enterHall(a, isMobile, vi.lobby.practice);
+  await inHall(a);
+  await expect.poll(() => seenBy(b)).toEqual(['went']);
+  expect((await online(a)).people).toEqual([]);
+  await expect(badge(b)).toHaveText(`2${vi.online.count}`);
+  await a.waitForTimeout(1500); // moving about in the hall is nobody's business
+  await press(a.getByRole('button', { name: vi.hall.leave }), isMobile);
+  await inCampus(a);
+  await expect.poll(() => seenBy(b)).toEqual(['went', 'came']);
+  const { x, z } = await player(a);
+  expect(Math.hypot(x, z + 13)).toBeLessThan(1);
+  await expect.poll(async () => Math.hypot((await other(b))!.x - x, (await other(b))!.z - z)).toBeLessThan(0.05);
+  expect((await online(a)).people).toHaveLength(1);
+  await b.waitForTimeout(500);
+  expect(await seenBy(b)).toEqual(['went', 'came']);
+});
+
+test('the hall cannot be loaded: still in the campus, for everybody', async ({ world, isMobile }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  const b = await world.visit();
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  await a.route('**/assets/hall-*.js', (route) => route.abort());
+  await enterHall(a, isMobile, vi.lobby.practice);
+  await expect(a.getByText(vi.hall.failed)).toBeVisible({ timeout: 25_000 });
+  await place(a, 5, 20);
+  await expect.poll(async () => (await other(b))?.x).toBeCloseTo(5, 1);
+  expect((await online(a)).people).toHaveLength(1);
+});
+
+test('the server goes and comes back during a match, which nobody notices', async ({ world, isMobile }) => {
+  test.setTimeout(120_000);
+  const a = await world.visit();
+  const b = await world.visit();
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  await a.evaluate(() => window.__game!.setGuided());
+  await enterHall(a, isMobile, vi.lobby.play);
+  await inHall(a);
+  await a.evaluate(() => window.__game!.autoplay(true));
+  await expect.poll(() => online(b).then((o) => o.people.length)).toBe(0);
+  await watch(b);
+  const ticks = () => a.evaluate(() => window.__game!.match!.tick);
+  await world.stop();
+  await expect.poll(async () => (await online(a)).state, { timeout: 15_000 }).toBe('alone');
+  const before = await ticks();
+  await a.waitForTimeout(1000);
+  expect(await ticks()).toBeGreaterThan(before + 30);
+  await world.start();
+  for (const page of [a, b]) await expect.poll(async () => { const { state, total } = await online(page); return `${state} ${total}`; }, { timeout: 40_000 }).toBe('online 2');
+  expect(await a.locator('html').getAttribute('data-place')).toBe('hall');
+  expect(await seenBy(b)).toEqual([]);
+  await press(a.getByRole('button', { name: vi.pause.button }), isMobile);
+  await press(a.getByRole('button', { name: vi.pause.giveUp }), isMobile);
+  await press(a.getByRole('button', { name: vi.pause.sure }), isMobile);
+  await press(a.getByRole('button', { name: vi.hall.leave }), isMobile);
+  await inCampus(a);
+  await expect.poll(() => seenBy(b)).toEqual(['came']);
+  await b.waitForTimeout(500);
+  expect(await seenBy(b)).toEqual(['came']);
+});
+
+test('two tabs of one browser: two characters, one save', async ({ world }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  await shows(a, 1);
+  const b = await a.context().newPage();
+  await open(b);
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  expect((await online(a)).people).toHaveLength(1);
+  const coins = (page: Page) => page.evaluate(() => window.__game!.save.coins);
+  const earn = (page: Page, more: number) => page.evaluate((n) => window.__game!.setCoins(window.__game!.save.coins + n), more);
+  await earn(a, 100);
+  await expect.poll(() => coins(b)).toBe(100);
+  await earn(b, 50);
+  await expect.poll(() => coins(a)).toBe(150);
+});
+
+test('an old name that cannot be shown: others see another one, and the player hears of it once', async ({ world }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  const b = await world.visit();
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  await a.evaluate(() => window.__game!.setNickname('Admin'));
+  await a.waitForTimeout(500);
+  await open(a);
+  expect(await a.evaluate(() => window.__game!.nickname)).toBe('Admin'); // the save still loads
+  await expect.poll(async () => (await other(b))?.name).toBeTruthy();
+  const name = (await other(b))!.name;
+  expect(name).not.toBe('Admin');
+  const toast = a.getByText(vi.nickname.renamed);
+  await expect(toast).toContainText(name);
+  await expect(toast).toHaveClass(/is-open/);
+  await expect(toast).not.toHaveClass(/is-open/, { timeout: 10_000 });
 });

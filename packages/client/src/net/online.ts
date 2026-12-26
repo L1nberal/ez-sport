@@ -1,4 +1,4 @@
-import { CAMPUS, type ClientMessage, type Look, packStep, type Person, type Pose, PROTOCOL_VERSION, readSteps, type ServerMessage, STEP_CLOCK, TICK, writeMessage } from '@racket/shared';
+import { CAMPUS, type ChannelCount, type ClientMessage, type Look, packStep, type Person, type Pose, PROTOCOL_VERSION, readSteps, type ServerMessage, STEP_CLOCK, TICK, writeMessage } from '@racket/shared';
 import type { Store } from '../profile/store.ts';
 import type { Connection, ConnectionOptions, ConnectionState } from './connection.ts';
 import { Glide } from './glide.ts';
@@ -9,6 +9,8 @@ const METRES = 0.01;
 const RADIANS = 0.01;
 /** The clock of the steps may be this far from the real one. */
 const CLOCK_MS = 100;
+/** Name changes are answered within this time. */
+const ANSWER_MS = 1500;
 
 export interface Other {
   readonly id: number;
@@ -26,6 +28,14 @@ export interface Online {
   /** Players in all channels, with oneself. */
   readonly total: number;
   readonly channel: number | null;
+  /** How many people are in each channel, and how many one holds. Empty without a server. */
+  readonly channels: readonly ChannelCount[];
+  readonly size: number;
+  /** To another channel. Either `channel` changes, or `onFull` hears that there is no room. */
+  go(channel: number): void;
+  onFull(listener: () => void): void;
+  /** Hears, once for each name, that others see another one instead. */
+  onRenamed(listener: (name: string) => void): void;
   /** Hears when somebody comes, changes their name or look, or goes. */
   onArrive(listener: (other: Other) => void): void;
   onChange(listener: (other: Other) => void): void;
@@ -54,6 +64,15 @@ export function createOnline(
   const news: (() => void)[] = [];
   let total = 0;
   let channel: number | null = null;
+  let channels: readonly ChannelCount[] = [];
+  let size = 0;
+  const full: (() => void)[] = [];
+  const renamed: ((name: string) => void)[] = [];
+  /** One's own number and name as others see them. */
+  let id = 0;
+  let seenAs = '';
+  let mentioned: string | null = null;
+  let answer: ReturnType<typeof setTimeout> | undefined;
 
   let mine: Pose = { x: CAMPUS.spawn.x, y: 0, z: CAMPUS.spawn.z, facing: 0, grounded: true };
   let present = false;
@@ -89,23 +108,39 @@ export function createOnline(
     for (const listener of news) listener();
   };
 
+  /** Several quick changes get several answers, so only the last one counts. */
+  const checkName = (name: string) => {
+    seenAs = name;
+    clearTimeout(answer);
+    if (name === store.save.nickname) return;
+    answer = setTimeout(() => {
+      const { nickname } = store.save;
+      if (!greeted || seenAs === nickname || mentioned === nickname) return;
+      mentioned = nickname;
+      for (const listener of renamed) listener(seenAs);
+    }, ANSWER_MS);
+  };
+
   const hear = (message: ServerMessage) => {
     switch (message.t) {
       case 'welcome':
         clear();
         channel = message.channel;
+        id = message.id;
+        checkName(message.name);
         total = Math.max(total, message.people.length + 1);
         // In a match nobody tells us how these people move on.
         if (present) for (const person of message.people) add(person, false);
         tellNews();
         break;
       case 'join':
-        add(message.person, true);
+        if (present) add(message.person, true);
         break;
       case 'leave':
         remove(message.id);
         break;
       case 'me': {
+        if (message.id === id) checkName(message.name);
         const other = people.get(message.id);
         if (!other) break; // oneself
         const next = { ...other, name: message.name, look: message.look };
@@ -114,10 +149,11 @@ export function createOnline(
         break;
       }
       case 'online':
-        total = message.total;
+        ({ total, size, channels } = message);
         tellNews();
         break;
       case 'refused':
+        if (message.why === 'full') for (const listener of full) listener();
         break;
     }
   };
@@ -139,6 +175,7 @@ export function createOnline(
         greeted = false;
         clear();
         total = 0;
+        channels = [];
       }
       tellNews();
     },
@@ -159,6 +196,15 @@ export function createOnline(
     get channel() {
       return channel;
     },
+    get channels() {
+      return channels;
+    },
+    get size() {
+      return size;
+    },
+    go: (wanted) => say({ t: 'go', channel: wanted }),
+    onFull: (listener) => void full.push(listener),
+    onRenamed: (listener) => void renamed.push(listener),
     onArrive: (listener) => void arrive.push(listener),
     onChange: (listener) => void change.push(listener),
     onLeave: (listener) => void leave.push(listener),

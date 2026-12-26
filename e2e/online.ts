@@ -46,12 +46,13 @@ export interface World {
 }
 
 /** Every test has a game server and a page host of its own, so that nobody else is counted. */
-export const test = base.extend<{ world: World }>({
-  world: async ({ browser, contextOptions }, use) => {
+export const test = base.extend<{ world: World; channelSize: number }>({
+  channelSize: [40, { option: true }],
+  world: async ({ browser, contextOptions, channelSize }, use) => {
     const port = await freePort();
     let server: ChildProcess | null = null;
     const start = async () => {
-      server = spawn(process.execPath, [SERVER], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+      server = spawn(process.execPath, [SERVER], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1', CHANNEL_SIZE: String(channelSize) }, stdio: ['ignore', 'pipe', 'inherit'] });
       await once(server.stdout!, 'data'); // it says that it listens
     };
     const stop = async () => {

@@ -40,6 +40,9 @@ export interface View {
   warmUp(...worlds: (() => void)[]): Promise<void>;
 }
 
+/** Patience with shaders that are compiled in the background. */
+const COMPILE_MS = 3000;
+
 /** Draws one scene at a time to a canvas. */
 export function createView(canvas: HTMLCanvasElement, first: Picture, quality: Quality): View {
   let { scene, lens: camera } = first;
@@ -119,7 +122,8 @@ export function createView(canvas: HTMLCanvasElement, first: Picture, quality: Q
       fit();
       // Shaders differ between drawing to the bloom buffer and to the screen.
       renderer.setRenderTarget(composer?.readBuffer ?? null);
-      const compiled = renderer.compileAsync(scene, camera);
+      // A busy graphics card may not answer for a long time. Drawing waits for the shaders anyway, and nobody sees it.
+      const compiled = Promise.race([renderer.compileAsync(scene, camera), new Promise((resolve) => window.setTimeout(resolve, COMPILE_MS))]);
       renderer.setRenderTarget(null);
       await compiled;
       // Shapes and pictures reach the graphics card when they are first drawn, so draw everything once,

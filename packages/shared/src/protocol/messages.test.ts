@@ -13,7 +13,7 @@ const fromServer: ServerMessage[] = [
   { t: 'join', person },
   { t: 'leave', id: 3 },
   { t: 'me', id: 3, name: 'Bé Na', look: DEFAULT_LOOK },
-  { t: 'online', total: 41, channels: [[1, 40], [2, 1]] },
+  { t: 'online', total: 41, size: 40, channels: [[1, 40], [2, 1]] },
   { t: 'refused', why: 'busy' },
 ];
 

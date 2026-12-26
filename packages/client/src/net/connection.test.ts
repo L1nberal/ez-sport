@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { createConnection, type LineEvents } from './connection.ts';
 
 const WELCOME = JSON.stringify({ t: 'welcome', id: 1, name: 'An', channel: 1, people: [] });
-const ONLINE = JSON.stringify({ t: 'online', total: 1, channels: [[1, 1]] });
+const ONLINE = JSON.stringify({ t: 'online', total: 1, size: 40, channels: [[1, 1]] });
 
 /** A made-up network and clock. */
 function setUp(answer: () => Promise<boolean> = async () => true) {

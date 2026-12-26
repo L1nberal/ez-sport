@@ -1,5 +1,5 @@
 import { DEFAULT_LOOK, newSave, type Person, type Pose, readClient, readStep, type Save, type ServerMessage, packSteps } from '@racket/shared';
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Store } from '../profile/store.ts';
 import type { Connection, ConnectionState } from './connection.ts';
 import { createOnline, type Online } from './online.ts';
@@ -95,8 +95,8 @@ test('people come, change and go', () => {
   online.here(at(0));
   line.open();
   line.hear(welcome(person(5, 'Bi')));
-  line.hear({ t: 'online', total: 9, channels: [[1, 7], [2, 2]] });
-  expect(online).toMatchObject({ state: 'online', total: 9, channel: 2 });
+  line.hear({ t: 'online', total: 9, size: 40, channels: [[1, 7], [2, 2]] });
+  expect(online).toMatchObject({ state: 'online', total: 9, channel: 2, size: 40, channels: [[1, 7], [2, 2]] });
   line.hear({ t: 'join', person: person(6, 'Cu Tí') });
   line.hear({ t: 'join', person: person(6, 'Cu Tí') });
   expect(online.people.size).toBe(2);
@@ -166,6 +166,7 @@ test('in a match nobody is there, and nothing is told', () => {
   state = 'joining';
   line.open();
   line.hear(welcome(person(5)));
+  line.hear({ t: 'join', person: person(6) }); // was on its way
   expect(online.people.size).toBe(0);
   walk(30, (i) => at(i));
   expect(steps()).toEqual([]);
@@ -182,4 +183,55 @@ test('a new name or look is told, coins are not; also between the greeting and t
   update({ coins: 5 });
   update({ look: { ...DEFAULT_LOOK, shirt: 'pink' } });
   expect(texts()).toMatchObject([{ t: 'hello', name: 'Too early' }, { t: 'me', name: 'Bi' }, { t: 'me', look: { shirt: 'pink' } }]);
+});
+
+test('another channel: its people replace the others; a full one changes nothing', () => {
+  let full = 0;
+  online.onFull(() => full++);
+  online.here(at(0));
+  line.open();
+  line.hear(welcome(person(5)));
+  online.go(1);
+  line.hear({ t: 'refused', why: 'full' });
+  expect(full).toBe(1);
+  expect(online.channel).toBe(2);
+  expect([...online.people.keys()]).toEqual([5]);
+  online.go(3);
+  line.hear({ ...welcome(person(8)), channel: 3 } as ServerMessage);
+  expect(online.channel).toBe(3);
+  expect([...online.people.keys()]).toEqual([8]);
+  // A new line asks for the same one.
+  line.lose();
+  expect(online.channels).toEqual([]);
+  line.open();
+  expect(texts()).toMatchObject([{ t: 'hello', channel: null }, { t: 'go', channel: 1 }, { t: 'go', channel: 3 }, { t: 'hello', channel: 3 }]);
+});
+
+test('a name that others do not see is mentioned once', () => {
+  vi.useFakeTimers();
+  const names: string[] = [];
+  online.onRenamed((name) => names.push(name));
+  line.open();
+  line.hear(welcome());
+  vi.advanceTimersByTime(3000);
+  expect(names).toEqual([]);
+  // An answer to an older change is not the last word.
+  update({ nickname: 'Bi' });
+  update({ nickname: 'Cu' });
+  line.hear({ t: 'me', id: 1, name: 'Bi', look: DEFAULT_LOOK });
+  vi.advanceTimersByTime(600);
+  line.hear({ t: 'me', id: 1, name: 'Cu', look: DEFAULT_LOOK });
+  vi.advanceTimersByTime(3000);
+  expect(names).toEqual([]);
+  update({ nickname: 'Xấu' });
+  line.hear({ t: 'me', id: 1, name: 'Cu', look: DEFAULT_LOOK });
+  vi.advanceTimersByTime(3000);
+  line.lose();
+  line.open();
+  line.hear({ ...welcome(), name: 'Mèo Vui 12' } as ServerMessage);
+  vi.advanceTimersByTime(3000);
+  expect(names).toEqual(['Cu']);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
