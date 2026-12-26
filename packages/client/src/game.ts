@@ -11,6 +11,9 @@ import { KeyboardMouse } from './input/keyboardMouse.ts';
 import { createTouchControls } from './input/touchControls.ts';
 import type { Choice } from './hall/roster.ts';
 import { vi } from './i18n/vi.ts';
+import { askServer, openLine } from './net/address.ts';
+import { type ConnectionState, createConnection } from './net/connection.ts';
+import { createOnline } from './net/online.ts';
 import { openStore } from './profile/store.ts';
 import { createCampusPlace } from './scenes/campus.ts';
 import type { HallPlace } from './scenes/hall.ts';
@@ -65,6 +68,8 @@ export interface GameDebug {
   /** Geometries and textures on the graphics card. */
   readonly memory: { readonly geometries: number; readonly textures: number };
   readonly sound: Sound['state'];
+  /** The others as they would be drawn now. */
+  readonly online: { readonly state: ConnectionState; readonly total: number; readonly channel: number | null; readonly people: readonly { readonly id: number; readonly name: string; readonly x: number; readonly z: number }[] };
   readonly mood: MoodId;
   setMood(id: MoodId): void;
   /** Seconds since the start, for the fire and the light shows. */
@@ -120,6 +125,21 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   });
 
   const sound = createSound(store);
+  const online = createOnline(store, (events) => {
+    const connection = createConnection({
+      probe: askServer,
+      open: openLine,
+      now: () => performance.now(),
+      wait(ms, then) {
+        const timer = window.setTimeout(then, ms);
+        return () => window.clearTimeout(timer);
+      },
+      random: Math.random,
+      ...events,
+    });
+    window.addEventListener('online', connection.retry);
+    return connection;
+  });
   const blocks = new Set<Reason>();
   const shell: Shell = {
     stage,
@@ -129,6 +149,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     viewport,
     toast: createToast(ui),
     sound,
+    online,
     keys,
     touch,
     debugging,
@@ -190,6 +211,13 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       },
       get sound() {
         return sound.state;
+      },
+      get online() {
+        const people = [...online.people.values()].map(({ id, name, glide }) => {
+          const { x, z } = glide.at(performance.now());
+          return { id, name, x, z };
+        });
+        return { state: online.state, total: online.total, channel: online.channel, people };
       },
       get mood() {
         return campus.mood;
@@ -345,12 +373,14 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       overlay?.resume();
       shell.block('paused', false);
       sound.sleep(false);
+      online.sleep(false);
       request = requestAnimationFrame(frame);
     },
     stop() {
       cancelAnimationFrame(request);
       shell.block('paused', true);
       sound.sleep(true);
+      online.sleep(true);
     },
   });
   await lifecycle.begin();

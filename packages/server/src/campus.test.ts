@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, isOffensive, type Pose, readPoses, readServer, type ServerMessage } from '@racket/shared';
+import { DEFAULT_LOOK, isOffensive, type Moved, type Pose, readServer, readSteps, type ServerMessage } from '@racket/shared';
 import { beforeEach, expect, test } from 'vitest';
 import { type Campus, createCampus, TICK_MS } from './campus.ts';
 
@@ -8,7 +8,7 @@ const visitor = (name: string | null = 'Bé Na', pose = at(0), here = true) => (
 let time = 0;
 let campus: Campus;
 let texts: Map<number, ServerMessage[]>;
-let poses: Map<number, { id: number; pose: Pose }[]>;
+let poses: Map<number, Moved[]>;
 const setUp = (size: number) => {
   time = 0;
   texts = new Map();
@@ -19,7 +19,7 @@ const setUp = (size: number) => {
     now: () => time,
     send(id, data) {
       if (typeof data === 'string') texts.set(id, [...(texts.get(id) ?? []), readServer(data)!]);
-      else poses.set(id, [...(poses.get(id) ?? []), ...readPoses(data)!.people]);
+      else poses.set(id, [...(poses.get(id) ?? []), ...readSteps(data)!]);
     },
   });
 };
@@ -30,6 +30,7 @@ const run = (ticks: number) => {
     campus.tick();
   }
 };
+const move = (id: number, pose: Pose) => campus.move(id, { pose, time: time % 65536, rest: true });
 /** Everything a person was told of one kind, oldest first; and forgets it. */
 function told<T extends ServerMessage['t']>(id: number, t: T): Extract<ServerMessage, { t: T }>[] {
   const all = texts.get(id) ?? [];
@@ -44,7 +45,7 @@ test('people see each other come, move and go', () => {
   expect(told(b, 'welcome')).toMatchObject([{ id: b, people: [{ id: a, name: 'An', pose: { x: 1 } }] }]);
   expect(told(a, 'join')).toMatchObject([{ person: { id: b, name: 'Bé Na' } }]);
   run(1);
-  campus.move(a, at(1.5));
+  move(a, at(1.5));
   run(1);
   expect(poses.get(b)).toMatchObject([{ id: a, pose: { x: 1.5 } }]);
   expect(poses.get(a)).toBeUndefined(); // only news about oneself
@@ -90,7 +91,7 @@ test('friends can go to the same channel, unless it is full', () => {
 test('a leap across the campus arrives as a run, and nobody gets out', () => {
   const a = campus.enter(visitor('An', at(-40)));
   const b = campus.enter(visitor());
-  campus.move(a, at(40));
+  move(a, at(40));
   run(1);
   let last = poses.get(b)![0]!.pose.x;
   expect(last).toBeLessThan(-38);
@@ -100,7 +101,11 @@ test('a leap across the campus arrives as a run, and nobody gets out', () => {
     last = pose.x;
   }
   expect(last).toBe(40);
-  campus.move(a, { x: 5000, z: -5000, y: 90, facing: 99, grounded: false });
+  // Its times go on evenly, so that others see an even run which ends once.
+  const steps = poses.get(b)!;
+  steps.slice(1).forEach((step, i) => expect(step.time - steps[i]!.time).toBe(TICK_MS));
+  expect(steps.map((step) => step.rest)).toEqual(steps.map((_, i) => i === steps.length - 1));
+  move(a, { x: 5000, z: -5000, y: 90, facing: 99, grounded: false });
   run(60);
   expect(poses.get(b)!.at(-1)!.pose).toMatchObject({ x: 42, z: -39.2, y: 4 });
 });
@@ -111,12 +116,12 @@ test('running with a snack is never held back, not even after a second of silenc
   const speed = 9.2 * 1.35;
   run(10);
   for (let i = 1; i <= 30; i++) {
-    campus.move(a, at(-40 + (speed * i) / 10));
+    move(a, at(-40 + (speed * i) / 10));
     run(1);
     expect(poses.get(b)!.at(-1)!.pose.x).toBeCloseTo(-40 + (speed * i) / 10, 1);
   }
   run(10);
-  campus.move(a, at(-40 + speed * 4));
+  move(a, at(-40 + speed * 4));
   run(1);
   expect(poses.get(b)!.at(-1)!.pose.x).toBeCloseTo(-40 + speed * 4, 1);
 });
@@ -155,8 +160,8 @@ test('in a match a person is out of sight but still counts', () => {
   campus.away(b);
   campus.away(b);
   expect(told(a, 'leave')).toHaveLength(1);
-  campus.move(b, at(9));
-  campus.move(a, at(1));
+  move(b, at(9));
+  move(a, at(1));
   run(10);
   expect(poses.get(a)).toBeUndefined();
   expect(poses.get(b)).toBeUndefined();

@@ -13,7 +13,7 @@ Planning assumptions. The owner can change any of them.
 | D-01 | Game files on Cloudflare (Workers static assets), game server on Fly.io in Singapore | Two places, so the game still opens when the server is down (ONL-03). See "Where It Runs" |
 | D-02 | Own small protocol over WebSocket with the package `ws` on the server; the browser needs nothing. This replaces the earlier idea of Colyseus | `ws` is one MIT package without dependencies (158 kB). Colyseus 0.18 brings more than a dozen packages and a 6 MB browser SDK, and has moved its API in each recent version. Our matches already have their own simulation and events, which Phase 5 runs on the server |
 | D-03 | The campus trusts positions within limits: the client sends where it is, the server limits speed and area. No prediction, no rollback | Nothing can be won in the campus. Matches in Phase 5 are decided by the server |
-| D-04 | 10 updates a second; others are drawn 200 ms late and glide between updates | Smooth at 46 ms delay with room for jitter |
+| D-04 | 10 updates a second; others are drawn 250 ms late and glide between updates (200 ms until 04-02) | A position can wait up to 100 ms for the next update; 250 ms leaves room for jitter |
 | D-05 | A channel holds 40 people. New players go to the fullest one with room, and can change channel in a panel | People should meet, and friends must be able to find each other |
 | D-06 | Near people are drawn in full: up to 24 on high, 14 on phones, 8 at the lowest detail. The rest are dots on the minimap | Keeps the frame rate |
 | D-07 | Players walk through each other | Nobody can block a door |
@@ -38,14 +38,14 @@ The server is one ordinary container, so moving it is an address in the settings
 
 Static files: Cloudflare states that requests to static assets are free and unlimited. No domain is needed (`*.workers.dev`).
 
-**Traffic, calculated.** One moving person is 11 bytes in an update; 10 updates a second.
+**Traffic, calculated.** One moving person is 13 bytes in an update; 10 updates a second.
 
 | People moving in one channel | To each | From the server | Cost an hour |
 |---|---|---|---|
-| 10 | 1 kB/s | 10 kB/s | under 0.01 USD |
-| 40 | 4.3 kB/s | 172 kB/s = 0.6 GB/h | about 0.03 USD |
+| 10 | 1.2 kB/s | 12 kB/s | under 0.01 USD |
+| 40 | 5.1 kB/s | 203 kB/s = 0.7 GB/h | about 0.03 USD |
 
-A full channel all day and night for a month would be about 450 GB or 18 USD. Whoever stands still costs nothing. Network headers come on top of these numbers; 04-06 measures the real traffic. Cells by distance (Pitfall 21) are not needed at 40 people.
+A full channel all day and night for a month would be about 530 GB or 21 USD. Whoever stands still costs nothing. Network headers come on top of these numbers; 04-06 measures the real traffic. Cells by distance (Pitfall 21) are not needed at 40 people.
 
 ## Protocol
 
@@ -56,14 +56,14 @@ Text messages are JSON, checked field by field; positions are binary. Everything
 | to server | `hello` | protocol, build, name, look, wanted channel (optional), here or away |
 | to server | `me` | name, look |
 | to server | `here` / `away` | back in or gone from the campus |
-| to server | pose, binary | x, z, height, facing, on the ground; only while something changes |
+| to server | pose, binary | x, z, height, facing, on the ground, own time, standing still; only while something changes |
 | to client | `welcome` | own id, name as shown, channel, everybody here |
 | to client | `join`, `leave`, `me` | one person |
 | to client | `online` | total and people per channel; at least every 5 s, so silence means a lost line |
-| to client | poses, binary | server tick and everybody who moved |
+| to client | poses, binary | everybody who moved |
 | to client | `refused` | `outdated`, `full` or `busy` |
 
-Pose: id u16, x and z i16 in cm, height u16 in cm (a jump with trà tắc rises 3.1 m), facing i16, flags u8 = 11 bytes. Close codes: 4000 outdated, 4001 full, 4002 too many messages, 1012 restart.
+Pose: id u16, x and z i16 in cm, height u16 in cm (a jump with trà tắc rises 3.1 m), facing i16, flags u8, time u16 in ms on the clock of whoever moves = 13 bytes. Close codes: 4000 outdated, 4001 full, 4002 too many messages, 1012 restart.
 
 Limits: message 1 kB; 30 messages a second with a reserve of 60; name or look twice a second, the last one counts; 40 connections per address (schools and mobile networks share one); 200 in all; `hello` within 5 s.
 

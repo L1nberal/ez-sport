@@ -68,7 +68,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 - [ ] **ONL-01**: Player sees other online players moving around the campus in real time, with their avatars and name tags
 - [ ] **ONL-02**: Player can see how many people are online; the campus splits into channels when one gets full
-- [ ] **ONL-03**: If the game server cannot be reached, the campus and bot matches still work
+- [x] **ONL-03**: If the game server cannot be reached, the campus and bot matches still work
 - [ ] **ONL-04**: Player can see a live list of rooms in the arena lobby, create a singles or doubles room, and join from the list or with a room code
 - [ ] **ONL-05**: Player can use quick match to find opponents; labelled bots fill remaining seats after a short wait
 - [ ] **ONL-06**: Players ready up before a countdown starts; nobody can join a match in progress
@@ -177,7 +177,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOT-04 | Phase 3 | Complete |
 | ONL-01 | Phase 4 | Pending |
 | ONL-02 | Phase 4 | Pending |
-| ONL-03 | Phase 4 | Pending |
+| ONL-03 | Phase 4 | Complete |
 | ONL-04 | Phase 5 | Pending |
 | ONL-05 | Phase 5 | Pending |
 | ONL-06 | Phase 5 | Pending |

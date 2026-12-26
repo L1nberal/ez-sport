@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { IncomingMessage, Server } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { readClient, readPose, type Refusal, writeMessage } from '@racket/shared';
+import { readClient, readStep, type Refusal, writeMessage } from '@racket/shared';
 import { type RawData, type WebSocket, WebSocketServer } from 'ws';
 import { type Campus, createCampus, TICK_MS } from './campus.ts';
 import { Addresses, Allowance, CLOSE, type Limits, LIMITS } from './limits.ts';
@@ -86,9 +86,9 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
     const hear = (data: RawData, isBinary: boolean) => {
       const bytes = bytesOf(data);
       if (isBinary) {
-        const pose = readPose(bytes);
-        if (!pose || id === null) line.close(CLOSE.nonsense);
-        else campus.move(id, pose);
+        const step = readStep(bytes);
+        if (!step || id === null) line.close(CLOSE.nonsense);
+        else campus.move(id, step);
         return;
       }
       const message = readClient(bytes.toString());

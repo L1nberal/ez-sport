@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import { connect, type AddressInfo } from 'node:net';
-import { DEFAULT_LOOK, isOffensive, packPose, type Pose, PROTOCOL_VERSION, readPoses, readServer, type ServerMessage, writeMessage } from '@racket/shared';
+import { DEFAULT_LOOK, isOffensive, packStep, type Pose, PROTOCOL_VERSION, readSteps, readServer, type ServerMessage, writeMessage } from '@racket/shared';
 import { afterEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { createHttpServer } from './http.ts';
@@ -34,7 +34,7 @@ function visit(hello: object | null = greeting, headers: Record<string, string> 
   const texts: ServerMessage[] = [];
   const moves: { id: number; pose: Pose }[] = [];
   line.on('message', (data: Buffer, isBinary) => {
-    if (isBinary) moves.push(...readPoses(data)!.people);
+    if (isBinary) moves.push(...readSteps(data)!);
     else texts.push(readServer(data.toString())!);
   });
   const closed = new Promise<number>((resolve) => line.on('close', resolve));
@@ -58,8 +58,8 @@ test('two people see each other come, move, change and go', async () => {
   const { id: idB, people } = await b.until('welcome');
   expect(people).toMatchObject([{ id: idA, name: 'An' }]);
   expect((await a.until('join')).person.id).toBe(idB);
-  a.line.send(packPose(at(0.5, 0.25)));
-  await vi.waitFor(() => expect(b.moves.at(-1)).toMatchObject({ id: idA, pose: { x: 0.5, z: 0.25 } }));
+  a.line.send(packStep({ pose: at(0.5, 0.25), time: 1234, rest: true }));
+  await vi.waitFor(() => expect(b.moves.at(-1)).toMatchObject({ id: idA, pose: { x: 0.5, z: 0.25 }, time: 1234, rest: true }));
   a.line.send(writeMessage({ t: 'me', name: 'An Vui', look: { ...DEFAULT_LOOK, hair: 'bun' } }));
   expect(await b.until('me')).toMatchObject({ id: idA, name: 'An Vui', look: { hair: 'bun' } });
   expect(await (await fetch(`http://${host}/health`)).json()).toMatchObject({ online: 2 });
@@ -84,7 +84,7 @@ test('whoever misbehaves is dropped, and nobody else notices', async () => {
     [1009, (line) => line.send('x'.repeat(2000))],
     [1008, (line) => line.send(new Uint8Array(12))],
     [1008, (line) => line.send(JSON.stringify(greeting))], // twice
-    [4002, (line) => { for (let i = 0; i < 200; i++) line.send(packPose(at(0))); }],
+    [4002, (line) => { for (let i = 0; i < 200; i++) line.send(packStep({ pose: at(0), time: i, rest: false })); }],
     [null, (line) => { for (let i = 0; i < 200; i++) line.ping(); }], // `ws` may cut the line first
   ];
   for (const [code, act] of misdeeds) {

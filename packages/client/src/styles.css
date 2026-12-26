@@ -226,6 +226,61 @@ kbd {
   width: 196px;
 }
 
+/* Under the buttons beside the map: who else is playing. */
+.online {
+  position: absolute;
+  top: calc(var(--top) + 62px);
+  right: calc(var(--right) + var(--map-width) + 12px);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px 4px 9px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.online-count {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.online-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  margin-right: 2px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+
+.online.is-on .online-dot {
+  background: #34d399;
+}
+
+/* A soft ring that spreads now and then. */
+.online.is-on .online-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #34d399;
+  animation: online-ring 3s var(--ease-out) infinite;
+}
+
+@keyframes online-ring {
+  from {
+    opacity: 0.6;
+    transform: none;
+  }
+  60%,
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
 /* Beside the map: the time of day. */
 .round-button {
   position: absolute;
@@ -1258,6 +1313,12 @@ kbd {
     right: calc(var(--right) + var(--map-width) + 66px);
   }
 
+  .online {
+    top: calc(var(--top) + 53px);
+    padding: 3px 9px 3px 8px;
+    font-size: 11.5px;
+  }
+
   .menu {
     top: calc(var(--top) + 54px);
   }
@@ -1447,6 +1508,10 @@ kbd {
     right: calc(var(--right) + var(--map-width) + 12px);
   }
 
+  .online {
+    top: calc(var(--top) + 124px);
+  }
+
   .menu {
     top: calc(var(--top) + 124px);
     right: var(--right);
@@ -1499,6 +1564,11 @@ kbd {
   .joystick-knob,
   .touch-button {
     transition-property: opacity, visibility;
+  }
+
+  .online.is-on .online-dot::after {
+    animation: none;
+    opacity: 0;
   }
 
   .rotate-phone {
@@ -1565,6 +1635,7 @@ kbd {
 [data-place='hall'] #ui > .status-card,
 [data-place='hall'] #ui > .minimap,
 [data-place='hall'] #ui > .round-button,
+[data-place='hall'] #ui > .online,
 [data-place='hall'] #ui > .menu,
 [data-place='hall'] #ui > .hints,
 [data-place='hall'] #ui > .labels,

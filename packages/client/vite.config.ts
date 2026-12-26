@@ -9,5 +9,6 @@ export default defineConfig({
     // The game server of `npm run dev`.
     proxy: { '/health': 'http://127.0.0.1:2567', '/ws': { target: 'ws://127.0.0.1:2567', ws: true } },
   },
-  preview: { port: 4173, strictPort: true },
+  // The built page alone. Without this it would use the proxy above.
+  preview: { port: 4173, strictPort: true, proxy: {} },
 });

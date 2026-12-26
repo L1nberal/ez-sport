@@ -5,6 +5,7 @@ import type { Quality } from '../engine/quality.ts';
 import type { Viewport } from '../engine/viewport.ts';
 import type { KeyboardMouse } from '../input/keyboardMouse.ts';
 import type { TouchControls } from '../input/touchControls.ts';
+import type { Online } from '../net/online.ts';
 import type { Store } from '../profile/store.ts';
 import type { Toast } from '../ui/toast.ts';
 
@@ -48,6 +49,7 @@ export interface Shell {
   readonly viewport: Viewport;
   readonly toast: Toast;
   readonly sound: Sound;
+  readonly online: Online;
   readonly keys: KeyboardMouse;
   readonly touch: TouchControls;
   readonly debugging: boolean;

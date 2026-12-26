@@ -14,6 +14,7 @@ import { createSnackEffects } from '../world/snackEffects.ts';
 import { createInfoPanel } from '../ui/infoPanel.ts';
 import { createMinimap } from '../ui/minimap.ts';
 import { createMenuButton } from '../ui/menuButton.ts';
+import { createOnlineBadge } from '../ui/onlineBadge.ts';
 import { createMoodButton } from '../ui/moodButton.ts';
 import { createSaveCode } from '../ui/saveCode.ts';
 import { createStudio } from '../ui/studio.ts';
@@ -72,7 +73,7 @@ export interface CampusPlace extends Place, City {
 
 /** The campus: walking about, the places in it, and the player's own things. */
 export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPlace {
-  const { ui, quality, store, viewport, toast, sound, keys, touch, block } = shell;
+  const { ui, quality, store, viewport, toast, sound, online, keys, touch, block } = shell;
   const scene = new Scene();
   const lens = new PerspectiveCamera(46, 1, 0.3, 700);
   const daylight = addDaylight(scene, quality, store.save.mood);
@@ -127,7 +128,9 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   const credits = createCreditsPanel(ui, (open) => block('panel', open));
   const soundPanel = createSoundPanel(ui, store, sound, (open) => block('panel', open));
   const menuButton = createMenuButton(ui, { code: () => saveCode.open(), credits: credits.open, sound: soundPanel.open });
-  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element], onRunTo);
+  const onlineBadge = createOnlineBadge(ui);
+  online.onNews(() => onlineBadge.show(online.state === 'online' ? online.total : null));
+  const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element, onlineBadge.element], onRunTo);
   const studio = createStudio(ui, {
     current: () => store.save,
     change(part) {
@@ -257,6 +260,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       effects.puff(current.x, current.z);
     }
     if (studio.isOpen) current = { ...current, facing: mixAngle(current.facing, Math.atan2(Math.sin(pose), Math.cos(pose)), 1 - Math.exp(-14 * TICK)) };
+    online.tell(current);
     if (right !== 0 || forward !== 0) movedFor += TICK;
     if (movedFor > HINT_SECONDS) hud.hideHints();
     if (movedFor > WELCOME_SECONDS) welcome.close();
@@ -376,11 +380,13 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     },
     enter() {
       active = true;
+      online.here(current);
       sound.inside(false);
       daylight.refresh();
     },
     leave() {
       active = false;
+      online.away();
       keepSnacks();
       prompt.show(null);
       zone = null;

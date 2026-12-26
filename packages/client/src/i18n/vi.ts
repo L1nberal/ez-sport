@@ -24,6 +24,7 @@ export const vi = {
     look: { key: 'Kéo chuột', action: 'Xoay góc nhìn' },
   },
   map: { label: 'Bản đồ khuôn viên. Chạm để chạy tới, nhấn Enter để về lối vào quảng trường.' },
+  online: { count: 'đang online', alone: 'Chơi một mình' },
   blocked: 'Không tới được chỗ này',
   prompt: { action: 'Tìm hiểu', key: 'F' },
   panel: { close: 'Đóng' },

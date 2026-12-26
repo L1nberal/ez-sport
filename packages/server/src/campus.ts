@@ -4,12 +4,14 @@ import {
   isOffensive,
   type Look,
   type Moved,
-  packPoses,
+  packSteps,
   type Person,
   type Pose,
   randomNickname,
   type ServerMessage,
   SNACKS,
+  type Step,
+  STEP_CLOCK,
   writeMessage,
 } from '@racket/shared';
 
@@ -44,10 +46,14 @@ interface Member {
   here: boolean;
   /** Where others see this person, and where the person says to be. */
   shown: Pose;
-  wanted: Pose;
+  wanted: Step;
+  /** When others were first told about `wanted`. */
+  passedAt: number;
   /** Metres that may be covered at once. */
   reach: number;
   moved: boolean;
+  /** Still on the way to where the person said to be a while ago. */
+  late: boolean;
   /** The last change of name and look that has not been told yet. */
   change: { readonly name: string | null; readonly look: Look } | null;
   changedAt: number;
@@ -68,7 +74,7 @@ export interface Campus {
   /** Lets somebody in, to the wanted channel if there is room, and gives their id. */
   enter(visitor: Visitor, wanted?: number | null): number;
   leave(id: number): void;
-  move(id: number, pose: Pose): void;
+  move(id: number, step: Step): void;
   change(id: number, name: string | null, look: Look): void;
   /** Out of sight, for example in a match. The place in the channel is kept. */
   away(id: number): void;
@@ -97,7 +103,6 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
   /** By number, counted from 1. The first one is always there. */
   const channels = new Map<number, Set<Member>>([[1, new Set()]]);
   let lastId = 0;
-  let ticks = 0;
   let last = now();
   let news = false;
   let toldAt = -Infinity;
@@ -151,7 +156,8 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
     if (member.here) tellOthers(member, { t: 'join', person: described(member) });
   };
   const put = (member: Member, pose: Pose) => {
-    member.shown = member.wanted = inside(pose);
+    member.shown = inside(pose);
+    member.wanted = { pose: member.shown, time: 0, rest: true };
     member.reach = 0;
     member.moved = false;
   };
@@ -172,7 +178,8 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
   /** Goes towards where the person says to be, but not faster than anybody can run. */
   const follow = (member: Member, seconds: number) => {
     member.reach = Math.min(TOP_SPEED * SAVED_SECONDS, member.reach + TOP_SPEED * seconds);
-    const { shown, wanted } = member;
+    const { shown } = member;
+    const wanted = member.wanted.pose;
     if (shown === wanted) return;
     const dx = wanted.x - shown.x;
     const dz = wanted.z - shown.z;
@@ -188,6 +195,15 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
     member.moved = true;
   };
 
+  /** Time goes on for somebody who is held back, so that others see an even run. */
+  const stepOf = (member: Member, at: number): Moved => {
+    const { id, shown, wanted } = member;
+    if (!member.late) member.passedAt = at;
+    const time = (wanted.time + at - member.passedAt) % STEP_CLOCK;
+    member.late = shown !== wanted.pose;
+    return { id, pose: shown, time, rest: wanted.rest && !member.late };
+  };
+
   return {
     get online() {
       return members.size;
@@ -200,9 +216,11 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
         channel: 0,
         here,
         shown: pose,
-        wanted: pose,
+        wanted: { pose, time: 0, rest: true },
+        passedAt: 0,
         reach: 0,
         moved: false,
+        late: false,
         change: null,
         changedAt: -Infinity,
       };
@@ -219,9 +237,11 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
       members.delete(id);
       unsettle(member);
     },
-    move(id, pose) {
+    move(id, step) {
       const member = members.get(id);
-      if (member?.here) member.wanted = inside(pose);
+      if (!member?.here) return;
+      member.wanted = { ...step, pose: inside(step.pose) };
+      member.late = false;
     },
     change(id, name, look) {
       const member = members.get(id);
@@ -255,7 +275,6 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
       const at = now();
       const seconds = Math.max(0, at - last) / 1000;
       last = at;
-      ticks = (ticks + 1) >>> 0;
       for (const member of members.values()) {
         applyChange(member, at);
         if (member.here) follow(member, seconds);
@@ -263,11 +282,11 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
       for (const people of channels.values()) {
         const moved: Moved[] = [];
         for (const member of people) {
-          if (member.moved && member.here) moved.push({ id: member.id, pose: member.shown });
+          if (member.moved && member.here) moved.push(stepOf(member, at));
           member.moved = false;
         }
         if (moved.length === 0) continue;
-        const bytes = packPoses(ticks, moved);
+        const bytes = packSteps(moved);
         for (const { id, here } of people) {
           // Nobody needs to hear only about themselves.
           if (here && !(moved.length === 1 && moved[0]!.id === id)) send(id, bytes);
