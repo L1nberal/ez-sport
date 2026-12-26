@@ -148,7 +148,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   const channels = createChannelPanel(ui, online, (message) => toast.show(message), (open) => block('panel', open));
   const onlineBadge = createOnlineBadge(ui, channels.open);
   online.onRenamed((name) => toast.show(`${vi.nickname.renamed} ${name}`, RENAMED_MS));
-  online.onNews(() => onlineBadge.show(online.state === 'online' ? online.total : null));
+  online.onNews(() => onlineBadge.show(online.state === 'online' || online.state === 'returning' ? online.total : null));
   const labels = createWorldLabels(ui, [...hud.keepClear, ...touch.keepClear, minimap.element, moodButton.element, menuButton.element, onlineBadge.element], onRunTo);
   const studio = createStudio(ui, {
     current: () => store.save,

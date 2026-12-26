@@ -131,3 +131,25 @@ test('the same object is handed out every time', () => {
   const glide = new Glide(at(0));
   expect(glide.at(0)).toBe(glide.at(16));
 });
+
+test.each([1000, 200_000])('somebody who was seen standing walks evenly, also on a page that is open for %d ms', (start) => {
+  const glide = new Glide(at(0));
+  for (let ms = start - 500; ms < start; ms += 16) glide.at(ms);
+  const frames = play(glide, send((ms) => at(((ms - start) / 1000) * 9), start, start + 3000, () => 30, 5000), start, start + 3000);
+  const steady = frames.filter((f) => f.ms > start + 600 && f.ms < start + 2500);
+  for (const f of steady) expect(f.speed).toBeCloseTo(9, 1);
+  for (const v of speeds(steady)) expect(v).toBeCloseTo(9, 0);
+});
+
+test('on a new line a person glides over from where they stood', () => {
+  const glide = new Glide(at(0));
+  play(glide, send((ms) => at(ms / 1000), 0, 1000, () => 30), 0, 3000);
+  glide.meet(at(3));
+  const frames = play(glide, [], 3017, 4500);
+  expect(frames[0]!.x).toBeLessThan(1.6);
+  expect(frames.at(-1)!.x).toBeCloseTo(3, 2);
+  // Their clock may have started again.
+  const later = play(glide, send((ms) => at(3 + (ms - 5000) / 1000), 5000, 7000, () => 30, -4900), 4517, 8000);
+  expect(later.at(-1)!.x).toBeCloseTo(5, 2);
+  for (const v of speeds(later)) expect(v).toBeLessThan(2);
+});

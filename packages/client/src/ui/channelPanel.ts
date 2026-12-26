@@ -48,7 +48,7 @@ export function createChannelPanel(parent: HTMLElement, online: Online, say: (me
   /** Asked for, and not answered yet. */
   let wanted: number | null = null;
   const refresh = () => {
-    const connected = online.state === 'online';
+    const connected = online.state === 'online' || online.state === 'returning';
     about.textContent = connected ? vi.channels.about : vi.channels.alone;
     const focused = list.contains(document.activeElement);
     const channels = connected ? online.channels : [];
@@ -61,7 +61,7 @@ export function createChannelPanel(parent: HTMLElement, online: Online, say: (me
       let row = rows.get(channel);
       if (!row) {
         row = createRow(channel, () => {
-          if (wanted !== null) return;
+          if (wanted !== null || online.state !== 'online') return;
           problem.textContent = '';
           wanted = channel;
           online.go(channel);

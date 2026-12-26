@@ -2,6 +2,9 @@ import { createHttpServer } from './http.ts';
 import { LIMITS } from './limits.ts';
 import { attachSockets } from './socket.ts';
 
+/** Hosts do not wait much longer than this. */
+const STOP_MS = 4000;
+
 const port = Number(process.env.PORT ?? 2567);
 const host = process.env.HOST ?? '0.0.0.0';
 const server = createHttpServer(() => sockets.campus.online);
@@ -13,7 +16,14 @@ const sockets = attachSockets(server, {
 
 server.listen(port, host, () => console.log(`Server listening on ${host}:${port}`));
 
-process.on('SIGTERM', () => {
+/** Says goodbye to everybody, so that they come back by themselves. */
+let stopping = false;
+const stop = () => {
+  if (stopping) return;
+  stopping = true;
   sockets.close();
   server.close(() => process.exit(0));
-});
+  setTimeout(() => process.exit(0), STOP_MS).unref();
+};
+process.on('SIGTERM', stop);
+process.on('SIGINT', stop);

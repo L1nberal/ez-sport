@@ -25,6 +25,7 @@ export const vi = {
   },
   map: { label: 'Bản đồ khuôn viên. Chạm để chạy tới, nhấn Enter để về lối vào quảng trường.' },
   online: { count: 'đang online', alone: 'Chơi một mình' },
+  refresh: { text: 'Có bản mới! Tải lại để chơi tiếp nhé.', now: 'Tải lại', later: 'Để sau' },
   channels: {
     title: 'Kênh Đà Nẵng',
     about: 'Hẹn bạn bè vào cùng một kênh để gặp nhau.',

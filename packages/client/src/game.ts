@@ -13,6 +13,7 @@ import type { Choice } from './hall/roster.ts';
 import { vi } from './i18n/vi.ts';
 import { askServer, openLine } from './net/address.ts';
 import { type ConnectionState, createConnection } from './net/connection.ts';
+import { askVersion, BUILD, createVersionWatch } from './net/newVersion.ts';
 import { createOnline } from './net/online.ts';
 import { openStore } from './profile/store.ts';
 import { createCampusPlace } from './scenes/campus.ts';
@@ -22,6 +23,7 @@ import { createCurtain } from './ui/curtain.ts';
 import { createLobbyPanel } from './ui/lobbyPanel.ts';
 import { createLoadingScreen } from './ui/loadingScreen.ts';
 import { createRecoveryNotice } from './ui/recoveryNotice.ts';
+import { createRefreshCard } from './ui/refreshCard.ts';
 import { createRotatePrompt } from './ui/rotatePrompt.ts';
 import { createToast } from './ui/toast.ts';
 import { loadFonts } from './world/signs.ts';
@@ -30,9 +32,12 @@ import { loadFonts } from './world/signs.ts';
 const MAX_FRAME = 0.1;
 const ADVICE_MS = 6000;
 const TRAVEL_MS = 20_000;
+/** Whoever was away this long may have missed a new version. */
+const AWAY_MS = 10 * 60_000;
 
 /** For development and browser tests. Present only with `?debug=1`. */
 export interface GameDebug {
+  readonly build: string;
   readonly player: PlayerState;
   readonly yaw: number;
   readonly running: boolean;
@@ -129,9 +134,40 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
   });
 
   const sound = createSound(store);
+  const versions = createVersionWatch({
+    build: BUILD,
+    ask: askVersion,
+    now: () => performance.now(),
+    wait: (ms, then) => void window.setTimeout(then, ms),
+    memory: {
+      getItem: (key) => sessionStorage.getItem(key),
+      setItem: (key, value) => sessionStorage.setItem(key, value),
+    },
+    onNews: () => offerVersion(),
+  });
+  const refresh = createRefreshCard(
+    ui,
+    async () => {
+      shell.block('travel', true);
+      await store.settle();
+      versions.reloading();
+      window.location.reload();
+    },
+    versions.later,
+  );
+  /** Asks at a good moment only: in the campus, with nothing else open. */
+  const offerVersion = () => {
+    if (!versions.isDue) refresh.close();
+    else if (active === campus && blocks.size === 0) refresh.show();
+  };
+  let leftAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leftAt = Date.now();
+    else if (Date.now() - leftAt > AWAY_MS) void versions.check();
+  });
   const online = createOnline(store, (events) => {
     const connection = createConnection({
-      probe: askServer,
+      probe: (signal) => askServer(signal, versions.foreign),
       open: openLine,
       now: () => performance.now(),
       wait(ms, then) {
@@ -143,6 +179,16 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     });
     window.addEventListener('online', connection.retry);
     return connection;
+  });
+  let wasOnline = false;
+  let lineLost = false;
+  online.onNews(() => {
+    if (online.state !== 'online') lineLost = wasOnline;
+    else {
+      if (lineLost) void versions.check(); // perhaps that was an update
+      wasOnline = true;
+      lineLost = false;
+    }
   });
   const blocks = new Set<Reason>();
   const shell: Shell = {
@@ -162,6 +208,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       else blocks.delete(reason);
       keys.enabled = touch.enabled = blocks.size === 0;
       active?.blocked?.(blocks.size > 0);
+      if (!on) offerVersion();
     },
     get isBlocked() {
       return blocks.size > 0;
@@ -195,6 +242,7 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
     overlay = new DebugOverlay(() => view.renderer, () => `${detailLevel()} of ${levels.length - 1}`, ui);
     const shownOverlay = overlay;
     window.__game = {
+      build: BUILD,
       get player() {
         return campus.player;
       },
@@ -344,7 +392,10 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
       if (old !== campus) campus.leave(); // nobody is in two places
       old.enter();
       view.show(old);
-      shell.toast.show(vi.hall.failed);
+      // Files of an old version are gone after an update.
+      void versions.check(true).then((ask) => {
+        if (!ask) shell.toast.show(vi.hall.failed);
+      });
     }
     document.documentElement.dataset.place = active === campus ? 'campus' : 'hall';
     still = false;

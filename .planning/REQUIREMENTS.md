@@ -86,7 +86,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 - [ ] **LNC-01**: The game is reachable at a public HTTPS address, with an always-on game server
 - [ ] **LNC-02**: The server handles 100 concurrent players in a load test
-- [ ] **LNC-03**: A player with an old tab open after an update is asked to refresh instead of seeing errors
+- [x] **LNC-03**: A player with an old tab open after an update is asked to refresh instead of seeing errors
 - [ ] **LNC-04**: A written note on Vietnam's online-game rules (Decree 147/2024) is on file before the game is publicly announced
 
 ## v2 Requirements
@@ -189,7 +189,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | GST-03 | Phase 2 | Complete |
 | LNC-01 | Phase 4 | Pending |
 | LNC-02 | Phase 5 | Pending |
-| LNC-03 | Phase 4 | Pending |
+| LNC-03 | Phase 4 | Complete |
 | LNC-04 | Phase 5 | Pending |
 
 **Coverage:**

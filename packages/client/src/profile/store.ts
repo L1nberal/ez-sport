@@ -16,6 +16,8 @@ export interface Store {
   /** False if this browser keeps nothing, or keeps data of a later version of the game. */
   readonly kept: boolean;
   update(change: Partial<Omit<Save, 'version' | 'guestId' | 'savedAt'>>): void;
+  /** Resolves when everything is written down. */
+  settle(): Promise<void>;
   /** Hears every change, also those made in another tab. */
   onChange(listener: (save: Save, before: Save) => void): void;
 }
@@ -115,6 +117,11 @@ export async function openStore(slots: readonly Slot[] = [localSlot, databaseSlo
       change({ ...save, ...part, savedAt: Math.max(now(), save.savedAt + 1) });
       clearTimeout(timer);
       timer = setTimeout(flush, WAIT_MS);
+    },
+    async settle() {
+      clearTimeout(timer);
+      timer = undefined;
+      await Promise.all(write());
     },
     onChange: (listener) => void listeners.push(listener),
   };

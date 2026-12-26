@@ -71,6 +71,16 @@ test('the 41st person opens a second channel, and an empty one closes', () => {
   expect(told(ids[0]!, 'online').at(-1)!.channels).toEqual([[1, 40]]);
 });
 
+test('right after the start old channels open again, later only those that are there', () => {
+  const first = campus.enter(visitor('An'), 2);
+  const friend = campus.enter(visitor('Bi'), 2);
+  const other = campus.enter(visitor('Cu Tí'), 1);
+  const joker = campus.enter(visitor('Du'), 65535);
+  expect([first, friend, other, joker].map((id) => told(id, 'welcome')[0]!.channel)).toEqual([2, 2, 1, 2]);
+  run(200);
+  expect(told(campus.enter(visitor('Ê Đê'), 3), 'welcome')[0]!.channel).toBe(2);
+});
+
 test('friends can go to the same channel, unless it is full', () => {
   setUp(2);
   const [a, b, c] = [campus.enter(visitor('An')), campus.enter(visitor('Bi')), campus.enter(visitor('Cu Tí'))];

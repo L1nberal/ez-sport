@@ -23,3 +23,10 @@ Known and left: names can lie under the buttons of the interface, such as "Cá v
 |---|---|
 | Channels: two, three and six of them, alone, both sizes | Clear: own one green, full ones orange. On the phone exactly two rows were visible and nothing said that there are more; now the third looks out from below |
 | Nickname page: advice and refusal, both sizes | Fits, two lines at most |
+
+## 04-05, 2026-12-26
+
+| Looked at | Judgement |
+|---|---|
+| The card for a new version at 1440x900 and phone size | At the top between the corners, nothing covered but the sign of the hall |
+| The same at 1000x700, 640x700, 667x375, 430x700 | First version touched the badge or covered the head of the character. Now it is on the left below the player's own card |

@@ -1,7 +1,8 @@
 import { CAMPUS, type ChannelCount, type ClientMessage, type Look, packStep, type Person, type Pose, PROTOCOL_VERSION, readSteps, type ServerMessage, STEP_CLOCK, TICK, writeMessage } from '@racket/shared';
 import type { Store } from '../profile/store.ts';
-import type { Connection, ConnectionOptions, ConnectionState } from './connection.ts';
+import { type Connection, type ConnectionOptions, type ConnectionState, GRACE_MS } from './connection.ts';
 import { Glide } from './glide.ts';
+import { BUILD } from './newVersion.ts';
 
 /** One's own position is told this often while it changes. */
 const TELL_MS = 100;
@@ -11,8 +12,11 @@ const RADIANS = 0.01;
 const CLOCK_MS = 100;
 /** Name changes are answered within this time. */
 const ANSWER_MS = 1500;
+/** The server gives numbers up to 65535. */
+const OWN_IDS = 65536;
 
 export interface Other {
+  /** Stays the same when the server starts again and gives other numbers. */
   readonly id: number;
   readonly name: string;
   readonly look: Look;
@@ -58,6 +62,13 @@ export function createOnline(
   now: () => number = () => performance.now(),
 ): Online {
   const people = new Map<number, Other>();
+  /** From the numbers of the server to ours. */
+  const known = new Map<number, number>();
+  let nextId = OWN_IDS;
+  /** The server is starting again. Whoever has no number yet is expected back until this runs out. */
+  let patience: ReturnType<typeof setTimeout> | undefined;
+  /** The next welcome is the first one after that. */
+  let returning = false;
   const arrive: ((other: Other) => void)[] = [];
   const change: ((other: Other) => void)[] = [];
   const leave: ((id: number) => void)[] = [];
@@ -92,17 +103,57 @@ export function createOnline(
     rested = true;
   };
 
-  const add = ({ id, name, look, pose }: Person, fresh: boolean) => {
-    if (people.has(id)) remove(id);
-    const other: Other = { id, name, look, glide: new Glide(pose), fresh };
-    people.set(id, other);
-    for (const listener of arrive) listener(other);
-  };
-  const remove = (id: number) => {
+  const personOf = (number: number) => people.get(known.get(number) ?? -1);
+  const forgetPerson = (id: number) => {
     if (people.delete(id)) for (const listener of leave) listener(id);
   };
+  /** Those who have not come back since the server started again. */
+  const missing = () => {
+    const back = new Set(known.values());
+    return [...people.values()].filter((other) => !back.has(other.id));
+  };
+  const add = ({ id: number, name, look, pose }: Person, fresh: boolean) => {
+    remove(number);
+    if (patience !== undefined) {
+      const away = (other: Other) => Math.hypot(other.glide.at(now()).x - pose.x, other.glide.at(now()).z - pose.z);
+      const [same] = missing()
+        .filter((other) => other.name === name && sameLook(other.look, look))
+        .sort((a, b) => away(a) - away(b));
+      if (same) {
+        known.set(number, same.id);
+        same.glide.meet(pose);
+        return;
+      }
+    }
+    const other: Other = { id: people.has(number) ? nextId++ : number, name, look, glide: new Glide(pose), fresh };
+    known.set(number, other.id);
+    people.set(other.id, other);
+    for (const listener of arrive) listener(other);
+  };
+  const remove = (number: number) => {
+    const id = known.get(number);
+    if (id === undefined) return;
+    known.delete(number);
+    forgetPerson(id);
+  };
+  const stopWaiting = () => {
+    clearTimeout(patience);
+    patience = undefined;
+    returning = false;
+  };
   const clear = () => {
-    for (const id of [...people.keys()]) remove(id);
+    stopWaiting();
+    known.clear();
+    for (const id of [...people.keys()]) forgetPerson(id);
+  };
+  const waitForAll = () => {
+    stopWaiting();
+    known.clear();
+    returning = true;
+    patience = setTimeout(() => {
+      stopWaiting();
+      for (const other of missing()) forgetPerson(other.id);
+    }, GRACE_MS);
   };
   const tellNews = () => {
     for (const listener of news) listener();
@@ -124,7 +175,8 @@ export function createOnline(
   const hear = (message: ServerMessage) => {
     switch (message.t) {
       case 'welcome':
-        clear();
+        if (returning) returning = false;
+        else clear();
         channel = message.channel;
         id = message.id;
         checkName(message.name);
@@ -141,7 +193,7 @@ export function createOnline(
         break;
       case 'me': {
         if (message.id === id) checkName(message.name);
-        const other = people.get(message.id);
+        const other = personOf(message.id);
         if (!other) break; // oneself
         const next = { ...other, name: message.name, look: message.look };
         people.set(other.id, next);
@@ -163,19 +215,22 @@ export function createOnline(
       const { nickname, look } = store.save;
       forget(mine);
       greeted = true;
-      say({ t: 'hello', protocol: PROTOCOL_VERSION, build: 'dev', name: nickname, look, channel, here: present, pose: poseOf(mine) });
+      say({ t: 'hello', protocol: PROTOCOL_VERSION, build: BUILD, name: nickname, look, channel, here: present, pose: poseOf(mine) });
     },
     onMessage(message) {
       if (!(message instanceof Uint8Array)) return hear(message);
       const at = now();
-      for (const step of readSteps(message) ?? []) people.get(step.id)?.glide.add(step, at);
+      for (const step of readSteps(message) ?? []) personOf(step.id)?.glide.add(step, at);
     },
     onState() {
       if (connection.state !== 'online') {
         greeted = false;
-        clear();
-        total = 0;
-        channels = [];
+        if (connection.state === 'returning') waitForAll();
+        else {
+          clear();
+          total = 0;
+          channels = [];
+        }
       }
       tellNews();
     },
@@ -238,6 +293,8 @@ export function createOnline(
     sleep: (on) => connection.sleep(on),
   };
 }
+
+const sameLook = (a: Look, b: Look) => a.hair === b.hair && a.hairColor === b.hairColor && a.shirt === b.shirt && a.expression === b.expression;
 
 /** Only this much of a player ever leaves the browser. */
 const poseOf = ({ x, z, y, facing, grounded }: Pose): Pose => ({ x, z, y, facing, grounded });

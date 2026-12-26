@@ -64,6 +64,18 @@ export class Glide {
     this.#shown = { ...pose, speed: 0, verticalSpeed: 0, turning: 0 };
   }
 
+  /** The same person on a new line: goes over to where they are now, and forgets their old clock. */
+  meet(pose: Pose): void {
+    const { x, z } = this.#shown;
+    this.#marks = [{ pose, time: -Infinity, rest: true }];
+    this.#offset = null;
+    this.#offsets = [];
+    this.#guessed = false;
+    const near = Math.hypot(x - pose.x, z - pose.z) <= GAP_METRES;
+    this.#aside.x = near ? x - pose.x : 0;
+    this.#aside.z = near ? z - pose.z : 0;
+  }
+
   /** News that arrived at `now`, in milliseconds. */
   add({ pose, time: short, rest }: Step, now: number): void {
     let last = this.#marks.at(-1)!;
@@ -129,6 +141,7 @@ export class Glide {
   #fullTime(short: number, now: number): number {
     if (this.#offset === null) {
       this.#offset = now - short;
+      this.#time = -Infinity; // until now it was one's own clock
       this.#offsets = [this.#offset];
       return short;
     }

@@ -691,6 +691,73 @@ kbd {
   visibility: hidden;
 }
 
+/* There is a newer version. At the top, where it is in nobody's way. */
+.refresh {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -28px);
+  transition:
+    opacity var(--slow) var(--ease-out),
+    transform var(--slow) var(--ease-out),
+    visibility var(--slow);
+}
+
+.refresh.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.refresh-text {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.refresh-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#ui .refresh-now {
+  background: #10b981;
+  color: #04291d;
+}
+
+/* Between the cards in the corners there is room for two rows only. */
+@media (max-width: 1100px) {
+  .refresh {
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+}
+
+/* No room between the corners: below the player's own card, beside the character. */
+@media (max-width: 1100px) and (min-height: 501px), (max-width: 760px) {
+  .refresh {
+    top: calc(var(--top) + 104px);
+    left: var(--left);
+    transform: translate(-28px, 0);
+  }
+
+  .refresh.is-open {
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .refresh {
+    top: calc(var(--top) + 160px);
+  }
+}
+
 /* The studio: controls on the right, the real character on the left. */
 [data-studio] #ui > .status-card,
 [data-studio] #ui > .minimap,
@@ -699,6 +766,7 @@ kbd {
 [data-studio] #ui > .hints,
 [data-studio] #ui > .labels,
 [data-studio] #ui > .prompt,
+[data-studio] #ui > .refresh,
 [data-studio] #ui > .touch-controls {
   opacity: 0;
 }
@@ -1538,6 +1606,7 @@ kbd {
   .panel-card,
   .status-card,
   .welcome,
+  .refresh,
   .studio-panel,
   .choice {
     transition-property: opacity, visibility;
@@ -1549,7 +1618,8 @@ kbd {
 
   .toast,
   .prompt,
-  .welcome {
+  .welcome,
+  .refresh {
     transform: translate(-50%, 0);
   }
 
@@ -1652,6 +1722,7 @@ kbd {
 [data-place='hall'] #ui > .labels,
 [data-place='hall'] #ui > .prompt,
 [data-place='hall'] #ui > .welcome,
+[data-place='hall'] #ui > .refresh,
 [data-place='hall'] .touch-interact {
   display: none;
 }

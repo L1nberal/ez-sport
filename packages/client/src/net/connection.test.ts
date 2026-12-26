@@ -209,3 +209,48 @@ test('when the network is back it does not wait', async () => {
   await net.settle();
   expect(net.lines).toHaveLength(1);
 });
+
+test('a server that starts again is not a lost one', async () => {
+  const net = setUp();
+  await net.join();
+  net.lines[0]!.events.closed(1012);
+  expect(net.connection.state).toBe('returning');
+  await net.pass(499);
+  expect(net.lines).toHaveLength(1);
+  await net.pass(1);
+  expect(net.lines).toHaveLength(2);
+  expect(net.connection.state).toBe('returning');
+  net.lines[1]!.events.heard(WELCOME);
+  expect(net.connection.state).toBe('online');
+  await net.pass(6000);
+  net.lines[1]!.events.heard(ONLINE);
+  expect(net.states).toEqual(['joining', 'online', 'returning', 'online']);
+});
+
+test('if it stays away for six seconds one is alone, and keeps trying', async () => {
+  let there = true;
+  const net = setUp(async () => there);
+  await net.join();
+  there = false;
+  net.lines[0]!.events.closed(1012);
+  await net.pass(5999);
+  expect(net.connection.state).toBe('returning');
+  await net.pass(1);
+  expect(net.connection.state).toBe('alone');
+  there = true;
+  await net.pass(30_000);
+  expect(net.lines.length).toBeGreaterThan(1);
+});
+
+test('out of sight nobody comes back at once, and after returning to the page it goes on', async () => {
+  const net = setUp();
+  await net.join();
+  net.connection.sleep(true);
+  net.lines[0]!.events.closed(1012);
+  await net.pass(20_000);
+  expect(net.lines).toHaveLength(1);
+  expect(net.connection.state).toBe('alone');
+  net.connection.sleep(false);
+  await net.settle();
+  expect(net.lines).toHaveLength(2);
+});

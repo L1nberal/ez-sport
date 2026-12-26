@@ -28,6 +28,9 @@ const ONLINE_MS = 1000;
 /** The number of players is told this often in any case, so that silence means a lost line. */
 const HEARTBEAT_MS = 5000;
 const LAST_ID = 65535;
+/** Right after the start people come back from before it, and may open their old channel again. */
+const RETURN_MS = 15_000;
+const RETURN_CHANNELS = 20;
 
 /** Who somebody says they are. A name is null if it cannot be one. */
 export interface Visitor {
@@ -103,7 +106,8 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
   /** By number, counted from 1. The first one is always there. */
   const channels = new Map<number, Set<Member>>([[1, new Set()]]);
   let lastId = 0;
-  let last = now();
+  const born = now();
+  let last = born;
   let news = false;
   let toldAt = -Infinity;
 
@@ -226,6 +230,7 @@ export function createCampus({ size, random, now, send }: CampusOptions): Campus
       };
       put(member, pose);
       members.set(member.id, member);
+      if (wanted !== null && wanted <= RETURN_CHANNELS && !channels.has(wanted) && now() - born < RETURN_MS) channels.set(wanted, new Set());
       settle(member, wanted !== null && hasRoom(wanted) ? wanted : pick());
       appear(member);
       send(member.id, online());

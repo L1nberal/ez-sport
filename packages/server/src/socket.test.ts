@@ -180,3 +180,43 @@ test('closing says that the server will be back', async () => {
   sockets.close();
   expect(await a.closed).toBe(1012);
 });
+
+test('an error of one visitor ends only their own line', async () => {
+  await start();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const [a, b] = [visit(), visit()];
+  const { id } = await a.until('welcome');
+  await b.until('welcome');
+  const { move, tick } = sockets.campus;
+  vi.spyOn(sockets.campus, 'move').mockImplementation((who, step) => {
+    if (who === id) throw new Error('Oh no');
+    move(who, step);
+  });
+  a.line.send(packStep({ pose: at(1), time: 1, rest: true }));
+  expect(await a.closed).toBe(1006);
+  b.line.send(packStep({ pose: at(1), time: 1, rest: true }));
+  await vi.waitFor(() => expect(sockets.campus.online).toBe(1));
+  expect(b.line.readyState).toBe(WebSocket.OPEN);
+  // Also while somebody leaves, and between messages.
+  vi.spyOn(sockets.campus, 'leave').mockImplementationOnce(() => {
+    throw new Error('Oh no');
+  });
+  const c = visit();
+  await c.until('welcome');
+  c.line.close();
+  await c.closed;
+  vi.spyOn(sockets.campus, 'tick').mockImplementationOnce(() => {
+    throw new Error('Oh no');
+  }).mockImplementation(tick);
+  await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(3));
+  await visit().until('welcome');
+});
+
+test('before it stops the server says goodbye and lets nobody in', async () => {
+  await start();
+  const a = visit();
+  await a.until('welcome');
+  sockets.close();
+  expect(await a.closed).toBe(1012);
+  expect(await visit().refused).toBe(503);
+});

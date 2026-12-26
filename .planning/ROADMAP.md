@@ -123,14 +123,14 @@ Notes:
   3. Player can see how many people are online, and a full campus opens another channel
   4. With the game server unreachable, the campus still works alone, as do bot matches once Phase 3 is in
   5. Overlong or offensive nicknames never reach other players, and a player with an old tab open after an update is asked to refresh
-**Plans**: 4/7 plans executed
+**Plans**: 5/7 plans executed
 
 Plans:
 - [x] 04-01-PLAN.md — The game server: messages, names, channels, limits
 - [x] 04-02-PLAN.md — The line to the server, smooth positions, playing alone
 - [x] 04-03-PLAN.md — Other people in the campus
 - [x] 04-04-PLAN.md — Channels, to the hall and back, names
-- [ ] 04-05-PLAN.md — Old tabs and polite restarts
+- [x] 04-05-PLAN.md — Old tabs and polite restarts
 - [ ] 04-06-PLAN.md — Load, bad networks, ready for the hosts
 - [ ] 04-07-PLAN.md — Going public, with the owner
 
@@ -169,5 +169,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5. Phases 3 and 4 may o
 | 1. Walkable Campus | 4/5 | In Progress | - |
 | 2. Beautiful Đà Nẵng and Your Chibi | 6/7 | In Progress | - |
 | 3. Cầu Lông Against Bots | 7/8 | In Progress | - |
-| 4. Live Shared Campus | 4/7 | In Progress | - |
+| 4. Live Shared Campus | 5/7 | In Progress | - |
 | 5. Online Matches and Launch | 0/TBD | Not started | - |

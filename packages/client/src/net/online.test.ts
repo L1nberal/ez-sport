@@ -12,7 +12,7 @@ let time: number;
 let online: Online;
 let sent: (string | Uint8Array)[];
 let state: ConnectionState;
-let line: { open(): void; hear(message: ServerMessage | Uint8Array): void; lose(): void };
+let line: { open(): void; hear(message: ServerMessage | Uint8Array): void; lose(): void; restart(): void };
 let update: (part: Partial<Save>) => void;
 beforeEach(() => {
   time = 0;
@@ -26,6 +26,7 @@ beforeEach(() => {
     },
     kept: true,
     update: () => {},
+    settle: async () => {},
     onChange: (listener) => void listeners.push(listener),
   };
   update = (part) => {
@@ -44,6 +45,10 @@ beforeEach(() => {
             events.onState();
           }
           events.onMessage(message);
+        },
+        restart() {
+          state = 'returning';
+          events.onState();
         },
         lose() {
           state = 'alone';
@@ -234,4 +239,74 @@ test('a name that others do not see is mentioned once', () => {
 });
 afterEach(() => {
   vi.useRealTimers();
+});
+
+test('the server starts again: people stay, get their new numbers, and whoever does not return goes', () => {
+  vi.useFakeTimers();
+  const log: string[] = [];
+  online.onArrive((o) => log.push(`+${o.name}`));
+  online.onLeave((id) => log.push(`-${id}`));
+  online.here(at(0));
+  line.open();
+  line.hear(welcome(person(5, 'Bi'), person(6, 'Cu Tí'), person(7, 'Du')));
+  line.hear({ t: 'online', total: 4, size: 40, channels: [[1, 0], [2, 4]] });
+  log.length = 0;
+  line.restart();
+  expect(online).toMatchObject({ state: 'returning', total: 4 });
+  expect(online.people.size).toBe(3);
+  const [bi, cu] = [online.people.get(5)!, online.people.get(6)!];
+
+  line.open();
+  // Now "Cu Tí" has the number that "Bi" had.
+  line.hear(welcome(person(5, 'Cu Tí', at(4))));
+  line.hear({ t: 'join', person: person(6, 'Bi') });
+  line.hear({ t: 'join', person: person(7, 'Mới') });
+  expect(log).toEqual(['+Mới']);
+  expect(online.people.get(5)).toBe(bi);
+  expect(online.people.get(6)).toBe(cu);
+  expect(new Set([...online.people.keys()]).size).toBe(4);
+  line.hear(packSteps([{ id: 5, pose: at(4.5), time: 10, rest: true }]));
+  time += 2000;
+  online.people.get(6)!.glide.at(time);
+  time += 1000;
+  expect(online.people.get(6)!.glide.at(time).x).toBeCloseTo(4.5);
+  line.hear({ t: 'me', id: 5, name: 'Cu Tèo', look: DEFAULT_LOOK });
+  expect(online.people.get(6)!.name).toBe('Cu Tèo');
+
+  vi.advanceTimersByTime(6000);
+  expect(log).toEqual(['+Mới', '-7']); // "Du"
+  line.hear({ t: 'leave', id: 5 });
+  expect(log.at(-1)).toBe('-6');
+  expect([...online.people.values()].map((o) => o.name).sort()).toEqual(['Bi', 'Mới']);
+  line.hear(welcome(person(9))); // another channel
+  expect([...online.people.keys()]).toEqual([9]);
+});
+
+test('two people alike are told apart by where they were', () => {
+  vi.useFakeTimers();
+  online.here(at(0));
+  line.open();
+  line.hear(welcome(person(5, 'Bi', at(-20)), person(6, 'Bi', at(20))));
+  line.restart();
+  line.open();
+  line.hear(welcome(person(1, 'Bi', at(19)), person(2, 'Bi', at(-20))));
+  line.hear(packSteps([{ id: 1, pose: at(18), time: 10, rest: true }]));
+  expect(online.people.size).toBe(2);
+  time += 3000;
+  online.people.get(6)!.glide.at(time);
+  time += 1000;
+  expect(online.people.get(6)!.glide.at(time).x).toBeCloseTo(18);
+  expect(online.people.get(5)!.glide.at(time).x).toBeCloseTo(-20);
+});
+
+test('the server does not come back: then one is alone', () => {
+  vi.useFakeTimers();
+  online.here(at(0));
+  line.open();
+  line.hear(welcome(person(5)));
+  line.restart();
+  line.lose();
+  expect(online).toMatchObject({ state: 'alone', total: 0 });
+  expect(online.people.size).toBe(0);
+  vi.advanceTimersByTime(10_000);
 });

@@ -16,6 +16,7 @@ export interface SocketOptions {
 
 export interface Sockets {
   readonly campus: Campus;
+  /** Lets nobody in any more, and tells everybody to come back soon. */
   close(): void;
 }
 
@@ -35,6 +36,16 @@ function refuse(socket: Duplex, status: string): void {
 }
 
 const bytesOf = (data: RawData): Uint8Array => (Array.isArray(data) ? Buffer.concat(data) : data instanceof ArrayBuffer ? new Uint8Array(data) : data);
+
+/** An error of one visitor must never end the server for all. */
+function guard(what: string, act: () => void, failed = () => {}): void {
+  try {
+    act();
+  } catch (error) {
+    console.error(`${what} failed`, error);
+    failed();
+  }
+}
 
 /** Connects browsers to the campus, at `/ws`. Whatever one visitor sends can only end their own line. */
 export function attachSockets(server: Server, { origins = [], trustProxy = false, limits: changed = {} }: SocketOptions = {}): Sockets {
@@ -59,6 +70,7 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
   });
   /** The line of somebody who is being let in and has no number yet. */
   let arriving: WebSocket | null = null;
+  let closing = false;
 
   const sockets = new WebSocketServer({ noServer: true, maxPayload: limits.messageBytes, perMessageDeflate: false });
 
@@ -130,12 +142,7 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
     };
     line.on('message', (data, isBinary) => {
       if (!allow()) return;
-      try {
-        hear(data, isBinary);
-      } catch (error) {
-        console.error('A message failed', error);
-        line.terminate();
-      }
+      guard('A message', () => hear(data, isBinary), () => line.terminate());
     });
     line.on('ping', allow);
     line.on('pong', () => answered.add(line));
@@ -143,13 +150,15 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
     line.on('close', () => {
       clearTimeout(patience);
       if (id === null) return;
-      players.delete(id);
-      campus.leave(id);
+      const gone = id;
+      players.delete(gone);
+      guard('A farewell', () => campus.leave(gone));
     });
   };
 
   server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', () => socket.destroy());
+    if (closing) return refuse(socket, '503 Service Unavailable');
     if (request.url?.split('?')[0] !== '/ws') return refuse(socket, '404 Not Found');
     if (!allowed(request)) return refuse(socket, '403 Forbidden');
     // A few more than there are places, so that they can be told why.
@@ -157,10 +166,10 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
     const address = addressOf(request);
     if (!addresses.add(address)) return refuse(socket, '429 Too Many Requests');
     socket.once('close', () => addresses.remove(address));
-    sockets.handleUpgrade(request, socket, head, greet);
+    guard('An arrival', () => sockets.handleUpgrade(request, socket, head, greet), () => socket.destroy());
   });
 
-  const ticking = setInterval(() => campus.tick(), TICK_MS);
+  const ticking = setInterval(() => guard('A tick', campus.tick), TICK_MS);
   const pinging = setInterval(() => {
     for (const line of sockets.clients) {
       const silent = answered.delete(line) ? 0 : (missed.get(line) ?? 0) + 1;
@@ -174,6 +183,7 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
   return {
     campus,
     close() {
+      closing = true;
       clearInterval(ticking);
       clearInterval(pinging);
       for (const line of sockets.clients) {

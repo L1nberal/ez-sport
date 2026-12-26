@@ -9,6 +9,12 @@ const STEADY_MS = 10_000;
 const PROBE_MS = 5000;
 /** The server says something at least every 5 s. */
 const SILENCE_MS = 12_000;
+/** The server closes lines with this when it is about to start again. */
+const RESTART = 1012;
+/** Then everybody comes back after a time of their own between these. */
+const RETURN_MS = [500, 5000] as const;
+/** For so long that does not count as being alone. */
+export const GRACE_MS = 6000;
 /** A page may be out of sight this long before the line is closed. */
 const HIDDEN_MS = 30_000;
 
@@ -19,7 +25,8 @@ export interface Line {
 export interface LineEvents {
   opened(): void;
   heard(data: string | Uint8Array): void;
-  closed(): void;
+  /** With the reason as the browser gives it. */
+  closed(code?: number): void;
 }
 
 export interface ConnectionOptions {
@@ -37,7 +44,8 @@ export interface ConnectionOptions {
   readonly onState: () => void;
 }
 
-export type ConnectionState = 'alone' | 'joining' | 'online';
+/** `returning`: the server is starting again and everything will go on in a moment. */
+export type ConnectionState = 'alone' | 'joining' | 'online' | 'returning';
 
 export interface Connection {
   readonly state: ConnectionState;
@@ -51,6 +59,9 @@ export interface Connection {
 /** One line to the server that heals itself. Without a server it stays `alone` and says nothing. */
 export function createConnection({ probe, open, now, wait, random, onOpen, onMessage, onState }: ConnectionOptions): Connection {
   let state: ConnectionState = 'alone';
+  /** The same without `returning`. */
+  let truth: Exclude<ConnectionState, 'returning'> = 'alone';
+  let inGrace = false;
   let asleep = true;
   let tries = 0;
   let line: Line | null = null;
@@ -62,12 +73,24 @@ export function createConnection({ probe, open, now, wait, random, onOpen, onMes
   let cancelRetry = nothing;
   let cancelSilence = nothing;
   let cancelSleep = nothing;
+  let cancelGrace = nothing;
   let abort = nothing;
 
-  const become = (next: ConnectionState) => {
+  const show = (next: ConnectionState) => {
     if (next === state) return;
     state = next;
     onState();
+  };
+  const become = (next: typeof truth) => {
+    truth = next;
+    if (next === 'online') endGrace();
+    else if (!inGrace) show(next);
+    if (next === 'online') show(next);
+  };
+  const endGrace = () => {
+    inGrace = false;
+    cancelGrace();
+    cancelGrace = nothing;
   };
 
   /** Ends whatever is going on. */
@@ -80,7 +103,7 @@ export function createConnection({ probe, open, now, wait, random, onOpen, onMes
     const old = line;
     line = null;
     old?.close();
-    if (state === 'online' && now() - welcomedAt >= STEADY_MS) tries = 0;
+    if (truth === 'online' && now() - welcomedAt >= STEADY_MS) tries = 0;
     become('alone');
   };
   const lost = () => {
@@ -89,6 +112,22 @@ export function createConnection({ probe, open, now, wait, random, onOpen, onMes
     const pause = PAUSES[Math.min(tries, PAUSES.length - 1)]!;
     tries++;
     cancelRetry = wait(pause * 1000 * (1 + random() * SPREAD), () => void attempt());
+  };
+  /** The server said goodbye, but only for a moment. */
+  const restarted = () => {
+    if (truth === 'online') {
+      endGrace();
+      inGrace = true;
+      cancelGrace = wait(GRACE_MS, () => {
+        endGrace();
+        show(truth);
+      });
+    }
+    drop();
+    if (inGrace) show('returning');
+    if (asleep) return;
+    tries = 0;
+    cancelRetry = wait(RETURN_MS[0] + random() * (RETURN_MS[1] - RETURN_MS[0]), () => void attempt());
   };
   const listen = () => {
     cancelSilence = wait(heardAt + SILENCE_MS - now(), () => (now() - heardAt >= SILENCE_MS ? lost() : listen()));
@@ -123,14 +162,14 @@ export function createConnection({ probe, open, now, wait, random, onOpen, onMes
           heardAt = now();
           const message = typeof data === 'string' ? readServer(data) : data;
           if (!message) return;
-          if (!(message instanceof Uint8Array) && message.t === 'welcome' && state !== 'online') {
+          if (!(message instanceof Uint8Array) && message.t === 'welcome' && truth !== 'online') {
             welcomedAt = now();
             become('online');
           }
           onMessage(message);
         },
-        closed: () => {
-          if (mine === current) lost();
+        closed: (code) => {
+          if (mine === current) code === RESTART ? restarted() : lost();
         },
       });
     } catch {
@@ -151,7 +190,7 @@ export function createConnection({ probe, open, now, wait, random, onOpen, onMes
       if (on) {
         cancelRetry();
         cancelSleep = wait(HIDDEN_MS, drop);
-      } else if (state === 'alone' || (line && now() - heardAt >= SILENCE_MS)) {
+      } else if (truth === 'alone' || (line && now() - heardAt >= SILENCE_MS)) {
         void attempt();
       }
     },

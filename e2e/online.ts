@@ -43,6 +43,8 @@ export interface World {
   visit(): Promise<Page>;
   start(): Promise<void>;
   stop(): Promise<void>;
+  /** As an update does: the server says goodbye and starts again. Gives how long it took to stop. */
+  restart(): Promise<number>;
 }
 
 /** Every test has a game server and a page host of its own, so that nobody else is counted. */
@@ -75,6 +77,15 @@ export const test = base.extend<{ world: World; channelSize: number }>({
       await use({
         start,
         stop,
+        async restart() {
+          const from = performance.now();
+          const gone = once(server!, 'exit');
+          server!.kill('SIGTERM');
+          await gone;
+          const took = performance.now() - from;
+          await start();
+          return took;
+        },
         async bot(name, pose, look = DEFAULT_LOOK) {
           const line = new WebSocket(`ws://${target}/ws`, { origin: `http://${target}` });
           lines.push(line);

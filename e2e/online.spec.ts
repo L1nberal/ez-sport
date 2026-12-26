@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { vi } from '../packages/client/src/i18n/vi.ts';
 import { open, place, player, press } from './game.ts';
-import { online, test } from './online.ts';
+import { at, online, test } from './online.ts';
 import { inHall, openLobby } from './rally.ts';
 
 const badge = (page: Page) => page.locator('.online');
@@ -227,4 +227,56 @@ test('an old name that cannot be shown: others see another one, and the player h
   await expect(toast).toContainText(name);
   await expect(toast).toHaveClass(/is-open/);
   await expect(toast).not.toHaveClass(/is-open/, { timeout: 10_000 });
+});
+
+test('an update of the server: everybody stays on the screen and is back in one channel', async ({ world }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  const b = await world.visit();
+  await Promise.all([shows(a, 2), shows(b, 2)]);
+  await place(a, 2, 22);
+  await place(b, -2, 20);
+  await expect.poll(async () => (await other(b))?.x).toBeCloseTo(2, 1);
+  await expect.poll(() => b.evaluate(() => window.__game!.crowd.length)).toBe(1);
+  for (const page of [a, b]) {
+    await page.evaluate(() => {
+      const seen = { people: new Set<number>(), ids: new Set<number>(), drawn: new Set<number>(), badge: new Set<string>(), states: new Set<string>() };
+      (window as unknown as { watched: typeof seen }).watched = seen;
+      setInterval(() => {
+        const { online, crowd } = window.__game!;
+        seen.people.add(online.people.length);
+        for (const { id } of online.people) seen.ids.add(id);
+        seen.drawn.add(crowd.length);
+        seen.states.add(online.state);
+        seen.badge.add(document.querySelector('.online')!.textContent!);
+      }, 10);
+    });
+  }
+  const from = Date.now();
+  expect(await world.restart()).toBeLessThan(5000);
+  for (const page of [a, b]) await expect.poll(async () => { const o = await online(page); return `${o.state} ${o.total}`; }, { timeout: 12_000, intervals: [50] }).toBe('online 2');
+  expect(Date.now() - from).toBeLessThan(10_000);
+  await place(a, 4, 22);
+  await expect.poll(async () => (await other(b))?.x).toBeCloseTo(4, 1);
+  await b.waitForTimeout(6000); // beyond the time in which people are expected back
+  for (const page of [a, b]) {
+    const seen = await page.evaluate(() => {
+      const { people, ids, drawn, badge, states } = (window as unknown as { watched: Record<string, Set<unknown>> }).watched;
+      return { people: [...people!], ids: ids!.size, drawn: [...drawn!], badge: [...badge!], states: [...states!] };
+    });
+    expect(seen).toMatchObject({ people: [1], ids: 1, drawn: [1] });
+    expect(seen.states.sort()).toEqual(['online', 'returning']);
+    expect(seen.badge).not.toContain(vi.online.alone);
+  }
+  expect((await online(a)).channel).toBe((await online(b)).channel);
+});
+
+test('somebody who does not come back after an update goes away', async ({ world }) => {
+  test.setTimeout(60_000);
+  const a = await world.visit();
+  await world.bot('Tèo', at(2, 20));
+  await expect.poll(async () => (await other(a))?.name).toBe('Tèo');
+  await world.restart();
+  await expect.poll(async () => (await online(a)).state, { timeout: 12_000 }).toBe('online');
+  await expect.poll(async () => (await online(a)).people.length, { timeout: 8000 }).toBe(0);
 });
