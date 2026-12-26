@@ -11,6 +11,8 @@ export interface Detail {
   readonly shadowEvery: number;
   /** Simple shapes, half the traffic, and only the player casts a real shadow. */
   readonly plain: boolean;
+  /** How many other players are drawn. */
+  readonly people: number;
 }
 
 const steps = (first: Detail, ...changes: Partial<Detail>[]): readonly Detail[] =>
@@ -19,20 +21,20 @@ const steps = (first: Detail, ...changes: Partial<Detail>[]): readonly Detail[] 
 /** From everything to the least, for each preset. */
 export const DETAIL_LEVELS: Record<Quality['name'], readonly Detail[]> = {
   phone: steps(
-    { pixelRatio: 1.5, mirror: 0, sparse: false, shadowEvery: 1, plain: false },
+    { pixelRatio: 1.5, mirror: 0, sparse: false, shadowEvery: 1, plain: false, people: 14 },
     { pixelRatio: 1.25 },
     { sparse: true },
     { pixelRatio: 1, shadowEvery: 2 },
-    { pixelRatio: 0.85, plain: true },
+    { pixelRatio: 0.85, plain: true, people: 8 },
   ),
   high: steps(
-    { pixelRatio: 2, mirror: 1024, sparse: false, shadowEvery: 1, plain: false },
+    { pixelRatio: 2, mirror: 1024, sparse: false, shadowEvery: 1, plain: false, people: 24 },
     { mirror: 512 },
     { pixelRatio: 1.25 },
     { mirror: 0 },
     { sparse: true },
     { pixelRatio: 1, shadowEvery: 2 },
-    { pixelRatio: 0.85, plain: true },
+    { pixelRatio: 0.85, plain: true, people: 8 },
   ),
 };
 

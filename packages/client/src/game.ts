@@ -69,7 +69,11 @@ export interface GameDebug {
   readonly memory: { readonly geometries: number; readonly textures: number };
   readonly sound: Sound['state'];
   /** The others as they would be drawn now. */
-  readonly online: { readonly state: ConnectionState; readonly total: number; readonly channel: number | null; readonly people: readonly { readonly id: number; readonly name: string; readonly x: number; readonly z: number }[] };
+  readonly online: { readonly state: ConnectionState; readonly total: number; readonly channel: number | null; readonly people: readonly { readonly id: number; readonly name: string; readonly look: Look; readonly x: number; readonly y: number; readonly z: number }[] };
+  /** Ids of those of them who are drawn. */
+  readonly crowd: readonly number[];
+  /** Shader programs so far. */
+  readonly programs: number;
   readonly mood: MoodId;
   setMood(id: MoodId): void;
   /** Seconds since the start, for the fire and the light shows. */
@@ -213,11 +217,17 @@ export async function startGame(stage: HTMLElement, ui: HTMLElement): Promise<vo
         return sound.state;
       },
       get online() {
-        const people = [...online.people.values()].map(({ id, name, glide }) => {
-          const { x, z } = glide.at(performance.now());
-          return { id, name, x, z };
+        const people = [...online.people.values()].map(({ id, name, look, glide }) => {
+          const { x, y, z } = glide.at(performance.now());
+          return { id, name, look, x, y, z };
         });
         return { state: online.state, total: online.total, channel: online.channel, people };
+      },
+      get crowd() {
+        return campus.crowd;
+      },
+      get programs() {
+        return view.renderer.info.programs?.length ?? 0;
       },
       get mood() {
         return campus.mood;

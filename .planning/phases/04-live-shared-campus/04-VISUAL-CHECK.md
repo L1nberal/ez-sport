@@ -1,0 +1,18 @@
+# Phase 4: Visual Check
+
+Pictures from the built game with a real server and players without a page, computer (1440x900) and phone size (844x390).
+
+## 04-03, 2026-12-26
+
+| Looked at | Judgement |
+|---|---|
+| 1, 10 and 39 others, by day, sunset and night, both sizes | Beautiful: varied, colours clear at night, the lamps light the faces |
+| 40 people, names | First version: names on top of each other, half faded. Now only the nearest 40 % show a name, a name moves up to make room, and waits before it comes back |
+| One person right beside the player, phone size | First version: their name was gone behind one's own. Now it stands above it |
+| Somebody arrives | Ring of light on the ground, grows quickly; clear and not loud |
+| Studio with 40 people around | Others within 6 m step aside while it is open; nobody covers the character |
+| Three looks in the studio, the campus, on another page and one in a match | The same person everywhere |
+
+After the names were changed, 1, 10 and 39 people were looked at again by day only; the change does not touch colours.
+
+Known and left: names can lie under the buttons of the interface, such as "Cá viên chiên". String lights are drawn in front of names behind them.

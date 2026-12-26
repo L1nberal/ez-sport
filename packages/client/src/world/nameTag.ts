@@ -15,9 +15,26 @@ const LARGEST = 26;
 const NEAR = 22;
 const FAR = 30;
 const GAP = 0.16;
+/** Seconds to make room for another tag. */
+const FADE = 0.2;
+
+export interface ScreenBox {
+  left: number;
+  right: number;
+  bottom: number;
+  top: number;
+}
+
+/** Own name, somebody of the campus, or another player. */
+export type TagKind = 'player' | 'npc' | 'other';
+const BORDERS: Record<TagKind, readonly [color: string, width: number] | null> = { player: ['#6fe3b4', 5], npc: null, other: ['#a9c8f5', 3] };
 
 export interface NameTag {
   readonly sprite: Sprite;
+  /** Where the tag belongs on the screen, in CSS pixels from the middle, upwards. As of the last update. */
+  readonly box: ScreenBox;
+  /** Makes room for other tags: moves up by some pixels, or fades away. */
+  yield(hidden: boolean, up: number, dt: number): void;
   setText(text: string): void;
   /**
    * `distance` is measured from the player, `top` is the head's height above the sprite's parent,
@@ -27,7 +44,7 @@ export interface NameTag {
   dispose(): void;
 }
 
-function drawTag(text: string, kind: 'player' | 'npc'): HTMLCanvasElement {
+function drawTag(text: string, kind: TagKind): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   ctx.font = FONT;
@@ -38,9 +55,9 @@ function drawTag(text: string, kind: 'player' | 'npc'): HTMLCanvasElement {
   ctx.beginPath();
   ctx.roundRect(EDGE, EDGE, canvas.width - 2 * EDGE, PILL, PILL / 2);
   ctx.fill();
-  if (kind === 'player') {
-    ctx.strokeStyle = '#6fe3b4';
-    ctx.lineWidth = 5;
+  const border = BORDERS[kind];
+  if (border) {
+    [ctx.strokeStyle, ctx.lineWidth] = border;
     ctx.stroke();
   }
   ctx.textAlign = 'center';
@@ -56,7 +73,7 @@ function drawTag(text: string, kind: 'player' | 'npc'): HTMLCanvasElement {
 }
 
 /** A name that floats above a head, always faces the camera and stays readable at any distance. */
-export function createNameTag(first: string, kind: 'player' | 'npc'): NameTag {
+export function createNameTag(first: string, kind: TagKind): NameTag {
   const material = new SpriteMaterial({ transparent: true, depthWrite: false, fog: false });
   const sprite = new Sprite(material);
   sprite.name = 'name-tag';
@@ -88,14 +105,22 @@ export function createNameTag(first: string, kind: 'player' | 'npc'): NameTag {
   setText(first);
 
   const eye = new Vector3();
+  const box: ScreenBox = { left: 0, right: 0, bottom: 0, top: 0 };
+  let shownShare = 1;
+  let raised = 0;
   return {
     sprite,
+    box,
+    yield(hidden, up, dt) {
+      shownShare = Math.min(1, Math.max(0, shownShare + (hidden ? -dt : dt) / FADE));
+      raised += (up - raised) * (1 - Math.exp(-12 * dt));
+    },
     setText,
     update(camera, screen, top, distance, exposure) {
-      const opacity = Math.min(1, Math.max(0, (FAR - distance) / (FAR - NEAR)));
-      sprite.visible = opacity > 0;
-      if (!sprite.visible) return;
-      material.opacity = opacity;
+      const near = Math.min(1, Math.max(0, (FAR - distance) / (FAR - NEAR)));
+      sprite.visible = near * shownShare > 0;
+      if (near === 0) return;
+      material.opacity = near * shownShare;
       // The same white by day and by night.
       material.color.setScalar(Math.min(1.2, 1.15 / exposure));
       sprite.position.y = top + GAP;
@@ -106,6 +131,12 @@ export function createNameTag(first: string, kind: 'player' | 'npc'): NameTag {
       // The same size on whoever wears it.
       const wearer = sprite.parent?.scale.x ?? 1;
       sprite.scale.set((height * ratio) / wearer, height / wearer, 1);
+      sprite.position.y += raised / metre / wearer;
+      const middle = eye.x * metre;
+      box.bottom = eye.y * metre;
+      box.top = box.bottom + height * metre;
+      box.left = middle - (height * ratio * metre) / 2;
+      box.right = 2 * middle - box.left;
     },
     dispose() {
       gone = true;

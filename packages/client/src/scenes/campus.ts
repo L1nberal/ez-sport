@@ -1,4 +1,4 @@
-import { abilityWith, AutoRun, buySnack, CAMPUS, createPlayer, type MoodId, type MoveInput, NavGrid, passTime, type PlayerState, type Snacks, stepPlayer, TICK, type Zone } from '@racket/shared';
+import { abilityWith, AutoRun, buySnack, CAMPUS, createPlayer, type MoodId, type MoveInput, NavGrid, passTime, type PlayerState, type Snacks, spawnAt, stepPlayer, TICK, type Zone } from '@racket/shared';
 import { PerspectiveCamera, Scene } from 'three';
 import { createColliderOutlines } from '../engine/colliderOutlines.ts';
 import { type Blocker, FollowCamera } from '../engine/followCamera.ts';
@@ -24,6 +24,7 @@ import { zoneAt } from '../ui/zoneAt.ts';
 import { createZonePrompt } from '../ui/zonePrompt.ts';
 import { buildCampus } from '../world/buildCampus.ts';
 import { createChibi } from '../world/chibi/index.ts';
+import { createCrowd } from '../world/crowd.ts';
 import { createNameTag } from '../world/nameTag.ts';
 import { firePhase } from '../world/fire.ts';
 import { createRunMarker } from '../world/runMarker.ts';
@@ -47,6 +48,8 @@ const PHOTOS = {
 /** How often the time left of a snack is written down, and how far apart the puffs are. */
 const KEEP_SECONDS = 5;
 const PUFF_METRES = 0.75;
+/** Other players this close would stand in the picture of the studio. */
+const STUDIO_CLEAR = 6;
 /** From one foot to the other. */
 const FOOTFALL = 2.03;
 
@@ -63,8 +66,10 @@ export interface CampusPlace extends Place, City {
   /** The snacks wear off this much at once. */
   digest(seconds: number): void;
   readonly blinking: boolean;
-  /** Name tags that are close enough to be drawn. */
+  /** Name tags of the player and the people of the campus that are close enough to be drawn. */
   readonly tags: number;
+  /** Ids of the other players who are drawn. */
+  readonly crowd: readonly number[];
   welcome(): void;
   loadModels(): Promise<void>;
   /** Closes everything that lies over the game. */
@@ -84,7 +89,15 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   let shownPlain = false;
   const marker = createRunMarker();
   campus.watch(lens);
-  scene.add(campus.group, avatar.group, marker.group);
+  const crowd = createCrowd({
+    online,
+    still: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    onStep(x, z, loudness) {
+      const aside = (x - current.x) * Math.cos(camera.yaw) - (z - current.z) * Math.sin(camera.yaw);
+      sound.play('step', { gain: 0.7 * loudness, pan: Math.max(-0.8, Math.min(0.8, aside / 8)), pitch: 0.85 + Math.random() * 0.2 });
+    },
+  });
+  scene.add(campus.group, avatar.group, marker.group, crowd.group);
 
   const blockers: Blocker[] = CAMPUS.arenas.map((arena) => ({
     solid: CAMPUS.colliders.find((c) => c.id === arena.id)!,
@@ -94,7 +107,8 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   blockers.push({ solid: { id: 'trophy', kind: 'circle', x: CAMPUS.fountain.x, z: CAMPUS.fountain.z, r: 2.2 }, height: 5.3 });
   const camera = new FollowCamera(blockers);
   const studioView = new StudioView(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  let current = createPlayer(CAMPUS.spawn.x, CAMPUS.spawn.z);
+  const start = shell.debugging ? CAMPUS.spawn : spawnAt(Math.random);
+  let current = createPlayer(start.x, start.z);
   let previous = current;
   const autoRun = new AutoRun(new NavGrid(CAMPUS, CAMPUS.player.radius));
   let zone: Zone | null = null;
@@ -275,6 +289,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
   camera.snapTo(current);
   let time = 0;
   let shownFacing = current.facing;
+  const locals = campus.people.map((p) => p.tag);
   /** The city as it sounds from here. */
   const listen = ({ x, z }: { readonly x: number; readonly z: number }) => {
     const north = Math.min(1, Math.max(0, (30 - z) / 66));
@@ -324,9 +339,10 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     for (const person of campus.people) {
       person.tag.update(lens, viewport.height, person.chibi.top, Math.hypot(person.x - shown.x, person.z - shown.z), daylight.exposure);
     }
+    crowd.update({ camera: lens, screen: viewport.height, exposure: daylight.exposure, x: shown.x, z: shown.z, clear: studio.isOpen ? STUDIO_CLEAR : 0, tag, locals }, dt, performance.now());
     effects.animate(dt);
     marker.update(autoRun.path.at(-1), time);
-    minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path }, time);
+    minimap.update({ x: shown.x, z: shown.z, facing, yaw: camera.yaw, path: autoRun.path, people: crowd.dots }, time);
     labels.update(lens, zone, dt);
   };
 
@@ -347,6 +363,8 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     renew: daylight.reflect,
     setDetail(now, atOnce = false) {
       campus.setMirror(now.mirror);
+      crowd.setLimit(now.people);
+      crowd.setPlain(now.plain);
       if (atOnce || now.plain === shownPlain) setWorldDetail(now);
       else daylight.swapShadows(() => setWorldDetail(now));
       shownPlain = now.plain;
@@ -356,7 +374,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     },
     async photograph(renderer, to, target) {
       daylight.refresh();
-      const hidden = [avatar.group, marker.group].filter((o) => o.visible);
+      const hidden = [avatar.group, marker.group, crowd.group].filter((o) => o.visible);
       for (const o of hidden) o.visible = false;
       const eye = new PerspectiveCamera(40, target.width / target.height, 0.5, 700);
       const [from, look] = PHOTOS[to];
@@ -387,6 +405,7 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
     leave() {
       active = false;
       online.away();
+      crowd.clear();
       keepSnacks();
       prompt.show(null);
       zone = null;
@@ -433,7 +452,10 @@ export function createCampusPlace(shell: Shell, openLobby: () => void): CampusPl
       return avatar.blinking;
     },
     get tags() {
-      return [tag, ...campus.people.map((p) => p.tag)].filter((t) => t.sprite.visible).length;
+      return [tag, ...locals].filter((t) => t.sprite.visible).length;
+    },
+    get crowd() {
+      return crowd.drawn;
     },
     welcome: () => welcome.show(store.save.nickname),
     loadModels: campus.loadModels,

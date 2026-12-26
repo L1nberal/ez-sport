@@ -14,6 +14,14 @@ export interface MinimapState {
   readonly yaw: number;
   /** Points still ahead during an automatic run. */
   readonly path: readonly Point[];
+  /** The other players. */
+  readonly people: readonly MapDot[];
+}
+
+export interface MapDot {
+  x: number;
+  z: number;
+  color: number;
 }
 
 export interface Minimap {
@@ -120,10 +128,10 @@ export function createMinimap(parent: HTMLElement, onRunTo: (x: number, z: numbe
 
   return {
     element,
-    update({ x, z, facing, yaw, path }, time) {
+    update({ x, z, facing, yaw, path, people }, time) {
       if (!campus) return;
       const running = path.length > 0;
-      const key = `${x.toFixed(2)} ${z.toFixed(2)} ${facing.toFixed(2)} ${yaw.toFixed(2)}`;
+      const key = `${x.toFixed(2)} ${z.toFixed(2)} ${facing.toFixed(2)} ${yaw.toFixed(2)}${people.map((p) => ` ${Math.round(p.x * 4)} ${Math.round(p.z * 4)} ${p.color}`).join('')}`;
       if (!running && key === drawn) return;
       drawn = running ? '' : key;
 
@@ -172,6 +180,17 @@ export function createMinimap(parent: HTMLElement, onRunTo: (x: number, z: numbe
       ctx.arc(0, 0, 30, -Math.PI / 2 - 0.55, -Math.PI / 2 + 0.55);
       ctx.fill();
       ctx.restore();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      for (const person of people) {
+        const p = worldToMap(person, width);
+        ctx.fillStyle = css(person.color);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
       // The player.
       ctx.save();

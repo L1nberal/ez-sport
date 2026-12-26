@@ -32,7 +32,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 - [x] **AVT-03**: Player can choose from at least four distinct face expressions, and characters blink
 - [x] **AVT-04**: Player can choose a shirt colour
 - [x] **AVT-05**: Player can set a nickname, shown as a name tag above their character; every player and NPC has a name tag
-- [ ] **AVT-06**: The avatar looks the same in the studio preview, the campus, matches, and on other players' screens
+- [x] **AVT-06**: The avatar looks the same in the studio preview, the campus, matches, and on other players' screens
 
 ### Controls and Devices
 
@@ -66,7 +66,7 @@ Requirements for the first public release. Each maps to roadmap phases.
 
 ### Online
 
-- [ ] **ONL-01**: Player sees other online players moving around the campus in real time, with their avatars and name tags
+- [x] **ONL-01**: Player sees other online players moving around the campus in real time, with their avatars and name tags
 - [ ] **ONL-02**: Player can see how many people are online; the campus splits into channels when one gets full
 - [x] **ONL-03**: If the game server cannot be reached, the campus and bot matches still work
 - [ ] **ONL-04**: Player can see a live list of rooms in the arena lobby, create a singles or doubles room, and join from the list or with a room code
@@ -153,7 +153,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AVT-03 | Phase 2 | Complete |
 | AVT-04 | Phase 2 | Complete |
 | AVT-05 | Phase 2 | Complete |
-| AVT-06 | Phase 4 | Pending |
+| AVT-06 | Phase 4 | Complete |
 | CTL-01 | Phase 3 | Complete |
 | CTL-02 | Phase 1 | Pending |
 | CTL-03 | Phase 3 | Pending |
@@ -175,7 +175,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | BOT-02 | Phase 3 | Complete |
 | BOT-03 | Phase 3 | Complete |
 | BOT-04 | Phase 3 | Complete |
-| ONL-01 | Phase 4 | Pending |
+| ONL-01 | Phase 4 | Complete |
 | ONL-02 | Phase 4 | Pending |
 | ONL-03 | Phase 4 | Complete |
 | ONL-04 | Phase 5 | Pending |

@@ -35,8 +35,10 @@ export interface Chibi {
   cheer(): void;
   /** Waves with the right hand, or takes a bite. */
   gesture(kind: 'wave' | 'eat'): void;
-  /** Fewer triangles on slow devices. Only for people whose look stays the same. */
+  /** Fewer triangles, for slow devices and in the distance. */
   setPlain(on: boolean): void;
+  /** Whether the sun draws this character's shadow. */
+  setCasting(on: boolean): void;
   /** Only in a match. */
   setRacket(on: boolean): void;
   /** With a racket in hand `stroke` says what the arm does. */
@@ -45,6 +47,14 @@ export interface Chibi {
   bow(on: boolean): void;
   /** Turns the head, in radians from straight ahead. */
   lookTowards(yaw: number): void;
+  /** Gives everything back. The character must not be used afterwards. */
+  dispose(): void;
+}
+
+export interface ChibiOptions {
+  /** The soft patch on the ground. Without it somebody else draws one. */
+  readonly patch?: boolean;
+  readonly plain?: boolean;
 }
 
 const BLINK = 0.12;
@@ -65,6 +75,10 @@ class Shared<T> {
     item.users++;
     this.#items.set(key, item);
     return item.value;
+  }
+
+  peek(key: string): T | undefined {
+    return this.#items.get(key)?.value;
   }
 
   release(key: string): void {
@@ -101,7 +115,7 @@ function facePatch(): BufferGeometry {
 let created = 0;
 
 /** A character: one smooth body with bones, a face and a soft shadow. */
-export function createChibi(first: Look): Chibi {
+export function createChibi(first: Look, { patch: ownPatch = true, plain: startPlain = false }: ChibiOptions = {}): Chibi {
   const seed = created++;
   const group = new Group();
   const figure = createBones();
@@ -116,14 +130,22 @@ export function createChibi(first: Look): Chibi {
   face.position.y = HEAD_Y - JOINTS.head.at[1];
   bones.head.add(face);
   const ground = softShadow();
-  group.add(body, ground);
+  group.add(body);
+  if (ownPatch) group.add(ground);
   body.bind(skeleton, body.matrixWorld);
 
   let look: Look | null = null;
   let maps: Record<'open' | 'closed', CanvasTexture>;
-  /** Both bodies of someone whose look never changes, kept so that switching costs nothing. */
-  let both: { full: BufferGeometry; plain: BufferGeometry } | null = null;
-  const bodyKey = (l: Look) => `${l.hair} ${l.hairColor} ${l.shirt}`;
+  let isPlain = startPlain;
+  /** The bodies of this look that were used so far, so that switching between them costs nothing. */
+  const held = new Map<boolean, string>();
+  const wearBody = () => {
+    const { hair, hairColor, shirt } = look!;
+    const key = `${hair} ${hairColor} ${shirt}${isPlain ? ' plain' : ''}`;
+    if (held.get(isPlain) === key) return bodies.peek(key)!;
+    held.set(isPlain, key);
+    return bodies.take(key, () => (isPlain ? simpler(() => buildBody(look!)) : buildBody(look!)));
+  };
   const faceKey = (l: Look) => `${l.expression} ${l.hairColor}`;
   const motion = createMotion(seed);
   let racket: Group | null = null;
@@ -162,14 +184,15 @@ export function createChibi(first: Look): Chibi {
       return blinking;
     },
     setLook(next) {
-      const old = look;
       look = next;
       // Take the new ones first, so that whatever stays the same is not made again.
-      body.geometry = bodies.take(bodyKey(next), () => buildBody(next));
+      const old = [...held.values()];
+      held.clear();
+      body.geometry = wearBody();
       wear();
       const [y, z] = HAIR_SHAPES[next.hair].pivot;
       setHairPivot(HEAD_Y + y, z);
-      if (old) bodies.release(bodyKey(old));
+      for (const key of old) bodies.release(key);
     },
     cheer() {
       cheering = CHEER;
@@ -183,13 +206,24 @@ export function createChibi(first: Look): Chibi {
       bowed = on;
     },
     setPlain(on) {
-      both ??= { full: body.geometry, plain: simpler(() => buildBody(look!)) };
-      body.geometry = on ? both.plain : both.full;
+      isPlain = on;
+      body.geometry = wearBody();
       ground.visible = !on; // drawn together with the others
       standing = on;
     },
+    setCasting(on) {
+      body.castShadow = on;
+    },
     lookTowards(yaw) {
       motion.look = yaw;
+    },
+    dispose() {
+      group.removeFromParent();
+      for (const key of held.values()) bodies.release(key);
+      held.clear();
+      faces.release(worn);
+      faceMaterial.dispose();
+      skeleton.dispose();
     },
     setRacket(on) {
       if (on && !racket) {

@@ -4,7 +4,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { type Page, test as base } from '@playwright/test';
+import { DEFAULT_LOOK, EXPRESSIONS, HAIR_COLORS, HAIR_STYLES, type Look, packStep, type Pose, PROTOCOL_VERSION, SHIRT_COLORS, writeMessage } from '@racket/shared';
 import { preview } from 'vite';
+import { WebSocket } from 'ws';
 import { open } from './game.ts';
 
 const CLIENT = fileURLToPath(new URL('../packages/client', import.meta.url));
@@ -18,7 +20,25 @@ async function freePort(): Promise<number> {
   return port;
 }
 
+/** A player without a page. */
+export interface Bot {
+  /** Sends its position now, and ten times a second if `path` is given: seconds since then to a place. */
+  walk(path: (seconds: number) => Pose): void;
+  leave(): Promise<void>;
+}
+
+export const at = (x: number, z: number, facing = 0): Pose => ({ x, z, y: 0, facing, grounded: true });
+/** Quite different looks for many people. */
+export const lookOf = (i: number): Look => ({
+  hair: HAIR_STYLES[i % HAIR_STYLES.length]!,
+  hairColor: HAIR_COLORS[(i * 3) % HAIR_COLORS.length]!,
+  shirt: SHIRT_COLORS[(i * 5 + 1) % SHIRT_COLORS.length]!,
+  expression: EXPRESSIONS[(i * 2) % EXPRESSIONS.length]!,
+});
+
 export interface World {
+  /** Somebody comes without a page. */
+  bot(name: string, pose: Pose, look?: Look): Promise<Bot>;
   /** Another person with their own browser data opens the game. */
   visit(): Promise<Page>;
   start(): Promise<void>;
@@ -47,12 +67,39 @@ export const test = base.extend<{ world: World }>({
       logLevel: 'silent',
       preview: { port: await freePort(), strictPort: true, proxy: { '/health': `http://${target}`, '/ws': { target: `ws://${target}`, ws: true } } },
     });
+    const lines: WebSocket[] = [];
     const contexts: { close(): Promise<void> }[] = [];
     await start();
     try {
       await use({
         start,
         stop,
+        async bot(name, pose, look = DEFAULT_LOOK) {
+          const line = new WebSocket(`ws://${target}/ws`, { origin: `http://${target}` });
+          lines.push(line);
+          await once(line, 'open');
+          line.send(writeMessage({ t: 'hello', protocol: PROTOCOL_VERSION, build: 'bot', name, look, channel: null, here: true, pose }));
+          await once(line, 'message');
+          let timer: NodeJS.Timeout | undefined;
+          line.on('close', () => clearInterval(timer));
+          return {
+            walk(path) {
+              clearInterval(timer);
+              const start = performance.now();
+              const tell = () => {
+                const ms = performance.now() - start;
+                line.send(packStep({ pose: path(ms / 1000), time: ms % 65536, rest: false }));
+              };
+              tell();
+              timer = setInterval(tell, 100);
+            },
+            async leave() {
+              const gone = once(line, 'close');
+              line.close();
+              await gone;
+            },
+          };
+        },
         async visit() {
           const context = await browser.newContext({ ...contextOptions, baseURL: host.resolvedUrls!.local[0]! });
           contexts.push(context);
@@ -62,6 +109,7 @@ export const test = base.extend<{ world: World }>({
         },
       });
     } finally {
+      for (const line of lines) line.terminate();
       for (const context of contexts) await context.close();
       await stop();
       await host.close();

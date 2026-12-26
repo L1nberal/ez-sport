@@ -1,4 +1,4 @@
-import { CanvasTexture, CircleGeometry, InstancedMesh, type Material, type Matrix4, Mesh, MeshBasicMaterial, type BufferGeometry } from 'three';
+import { CanvasTexture, CircleGeometry, DynamicDrawUsage, InstancedMesh, type Material, type Matrix4, Mesh, MeshBasicMaterial, type BufferGeometry } from 'three';
 
 let shared: { geometry: BufferGeometry; material: Material } | null = null;
 function parts() {
@@ -34,5 +34,17 @@ export function softShadows(places: readonly Matrix4[]): InstancedMesh {
   places.forEach((m, i) => mesh.setMatrixAt(i, m));
   mesh.name = 'soft-shadows';
   mesh.renderOrder = 2;
+  return mesh;
+}
+
+/** For `most` people who move. Drawn in one go; `count` says how many. */
+export function movingShadows(most: number): InstancedMesh {
+  const { geometry, material } = parts();
+  const mesh = new InstancedMesh(geometry, material, most);
+  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+  mesh.name = 'moving-shadows';
+  mesh.renderOrder = 2;
+  mesh.frustumCulled = false;
+  mesh.count = 0;
   return mesh;
 }

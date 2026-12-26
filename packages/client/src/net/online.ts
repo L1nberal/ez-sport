@@ -15,6 +15,8 @@ export interface Other {
   readonly name: string;
   readonly look: Look;
   readonly glide: Glide;
+  /** Came while we were here, unlike those who were here before us. */
+  readonly fresh: boolean;
 }
 
 export interface Online {
@@ -71,9 +73,9 @@ export function createOnline(
     rested = true;
   };
 
-  const add = ({ id, name, look, pose }: Person) => {
+  const add = ({ id, name, look, pose }: Person, fresh: boolean) => {
     if (people.has(id)) remove(id);
-    const other: Other = { id, name, look, glide: new Glide(pose) };
+    const other: Other = { id, name, look, glide: new Glide(pose), fresh };
     people.set(id, other);
     for (const listener of arrive) listener(other);
   };
@@ -94,11 +96,11 @@ export function createOnline(
         channel = message.channel;
         total = Math.max(total, message.people.length + 1);
         // In a match nobody tells us how these people move on.
-        if (present) for (const person of message.people) add(person);
+        if (present) for (const person of message.people) add(person, false);
         tellNews();
         break;
       case 'join':
-        add(message.person);
+        add(message.person, true);
         break;
       case 'leave':
         remove(message.id);
