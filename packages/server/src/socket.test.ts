@@ -130,7 +130,7 @@ test('the server and every address have a limit', async () => {
 });
 
 test('behind a trusted proxy addresses are told apart', async () => {
-  await start({ trustProxy: true, limits: { linesPerAddress: 1 } });
+  await start({ addressHeader: 'Fly-Client-IP', limits: { linesPerAddress: 1 } });
   await visit(greeting, { 'fly-client-ip': '10.1.1.1' }).until('welcome');
   expect(await visit(greeting, { 'fly-client-ip': '10.1.1.1' }).refused).toBe(429);
   await visit(greeting, { 'fly-client-ip': '10.1.1.2' }).until('welcome');

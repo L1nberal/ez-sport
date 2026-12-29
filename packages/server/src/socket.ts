@@ -9,8 +9,8 @@ import { Addresses, Allowance, CLOSE, type Limits, LIMITS } from './limits.ts';
 export interface SocketOptions {
   /** Pages of other hosts that may connect, such as "https://example.com". The own host always may. */
   readonly origins?: readonly string[];
-  /** The proxy in front says where a visitor comes from. Without a proxy anybody could claim that. */
-  readonly trustProxy?: boolean;
+  /** The header in which the proxy in front says where a visitor comes from. Only one that visitors cannot write themselves. */
+  readonly addressHeader?: string;
   readonly limits?: Partial<Limits>;
 }
 
@@ -48,7 +48,7 @@ function guard(what: string, act: () => void, failed = () => {}): void {
 }
 
 /** Connects browsers to the campus, at `/ws`. Whatever one visitor sends can only end their own line. */
-export function attachSockets(server: Server, { origins = [], trustProxy = false, limits: changed = {} }: SocketOptions = {}): Sockets {
+export function attachSockets(server: Server, { origins = [], addressHeader, limits: changed = {} }: SocketOptions = {}): Sockets {
   const limits: Limits = { ...LIMITS, ...changed };
   const now = () => performance.now();
   const addresses = new Addresses(limits.linesPerAddress);
@@ -76,7 +76,7 @@ export function attachSockets(server: Server, { origins = [], trustProxy = false
 
   const allowed = ({ headers: { origin, host } }: IncomingMessage) => origin !== undefined && (origins.includes(origin) || hostOf(origin) === host);
   const addressOf = (request: IncomingMessage) => {
-    const told = trustProxy ? request.headers['fly-client-ip'] : undefined;
+    const told = addressHeader ? request.headers[addressHeader.toLowerCase()] : undefined;
     return typeof told === 'string' ? told : (request.socket.remoteAddress ?? '');
   };
 

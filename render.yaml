@@ -1,0 +1,27 @@
+# The game server on Render, for free. How to use it: docs/deploy.md
+services:
+  - type: web
+    name: CHOOSE-A-NAME
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build -w @racket/server
+    startCommand: node packages/server/dist/index.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    # Changes of the page or the plans do not start the server again.
+    buildFilter:
+      paths:
+        - packages/server/**
+        - packages/shared/**
+        - package-lock.json
+        - render.yaml
+      ignoredPaths:
+        - '**/*.test.ts'
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.2
+      - key: ADDRESS_HEADER # visitors cannot write this one themselves: the network in front of Render does
+        value: cf-connecting-ip
+      - key: ALLOWED_ORIGINS # the page
+        value: https://CHOOSE-A-NAME.workers.dev

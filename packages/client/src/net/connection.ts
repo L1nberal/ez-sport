@@ -1,7 +1,7 @@
 import { readServer, type ServerMessage } from '@racket/shared';
 
-/** Pauses between tries, in seconds. The last one is kept. */
-const PAUSES = [1, 2, 4, 8, 16, 30] as const;
+/** Pauses between tries, in seconds. The last one is kept. A free host needs about a minute to wake the server up, so ask often until then. */
+const PAUSES = [1, 2, 4, 8, 8, 8, 8, 8, 30] as const;
 /** Up to this share is added, so that not everybody comes back at once. */
 const SPREAD = 0.3;
 /** After this long online the pauses start from the shortest again. */

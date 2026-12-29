@@ -85,7 +85,7 @@ test('without a server it tries more and more rarely, and stays quiet', async ()
   const net = setUp(async () => false);
   net.connection.sleep(false);
   await net.pass(95_000);
-  expect(net.probes.map((ms) => ms / 1000)).toEqual([0, 1, 3, 7, 15, 31, 61, 91]);
+  expect(net.probes.map((ms) => ms / 1000)).toEqual([0, 1, 3, 7, 15, 23, 31, 39, 47, 77]);
   expect(net.lines).toEqual([]);
   expect(net.connection.state).toBe('alone');
   for (const spy of spies) expect(spy).not.toHaveBeenCalled();

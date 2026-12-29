@@ -11,7 +11,7 @@ const server = createHttpServer(() => sockets.campus.online);
 const sockets = attachSockets(server, {
   origins: (process.env.ALLOWED_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean),
   limits: { channel: Number(process.env.CHANNEL_SIZE) || LIMITS.channel },
-  trustProxy: process.env.TRUST_PROXY === '1',
+  addressHeader: process.env.ADDRESS_HEADER,
 });
 
 server.listen(port, host, () => console.log(`Server listening on ${host}:${port}`));

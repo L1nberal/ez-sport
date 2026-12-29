@@ -2,25 +2,31 @@
 
 Game gồm hai phần ở hai nơi, để trang vẫn mở được khi máy chủ nghỉ:
 
-| Phần | Ở đâu | Tệp cài đặt |
-|---|---|---|
-| Trang game (chỉ là tệp tĩnh) | Cloudflare | `wrangler.jsonc`, `packages/client/.env.public` |
-| Máy chủ (để thấy người khác) | Fly.io, Singapore | `fly.toml`, `Dockerfile` |
+| Phần | Ở đâu | Giá | Tệp cài đặt |
+|---|---|---|---|
+| Trang game (chỉ là tệp tĩnh) | Cloudflare | 0 | `wrangler.jsonc`, `packages/client/.env.public` |
+| Máy chủ (để thấy người khác) | Render, gói Free, Singapore | 0 | `render.yaml` |
 
-**Chưa có gì trên mạng.** Lần đầu làm ở bước 04-07 và cần chủ game đồng ý: tài khoản, thẻ, tên địa chỉ, tải hai công cụ `flyctl` và `wrangler`.
 Mật khẩu, thẻ và mã đăng nhập chỉ do chủ game tự nhập, không ghi vào tệp hay chat.
+
+## Gói Free của Render (xem ngày 2026-12-29)
+
+- **Đừng thêm thẻ vào Render.** Không có thẻ thì khi dùng quá mức, máy chủ chỉ bị tạm dừng tới tháng sau. Có thẻ thì bị tính 0,15 USD mỗi GB.
+- 5 GB dữ liệu mỗi tháng: ước tính khoảng 350 giờ chơi.
+- Ngủ sau 15 phút không có ai, thức dậy mất khoảng 1 phút. Trong lúc đó ai cũng chơi một mình, rồi game tự kết nối.
 
 ## Lần đầu
 
-1. Chọn tên, rồi thay `CHOOSE-A-NAME` trong `fly.toml` (`app` và `ALLOWED_ORIGINS`) và `choose-a-name` trong `wrangler.jsonc`.
-   `ALLOWED_ORIGINS` phải đúng y địa chỉ trang, không có `/` ở cuối. Sai thì máy chủ từ chối và ai cũng "Chơi một mình".
-2. Ghi địa chỉ máy chủ vào `packages/client/.env.public`: `VITE_SERVER=https://<tên>.fly.dev`
-3. `fly apps create <tên>`, rồi cập nhật như dưới đây.
+1. Chọn tên, thay `CHOOSE-A-NAME` trong `render.yaml` và `choose-a-name` trong `wrangler.jsonc`.
+   `ALLOWED_ORIGINS` phải đúng y địa chỉ trang, dạng `https://<tên>.<tài khoản>.workers.dev`, không có `/` ở cuối. Sai thì ai cũng "Chơi một mình".
+2. Đưa mã lên một kho GitHub riêng tư.
+3. Ở Render: New, Blueprint, chọn kho đó. Render đọc `render.yaml`. Địa chỉ thật của máy chủ hiện ở đó (có thể có thêm chữ nếu tên đã có người dùng).
+4. Ghi địa chỉ máy chủ vào `packages/client/.env.public`: `VITE_SERVER=https://<tên>.onrender.com`
+5. Đưa trang lên như dưới đây.
 
 ## Cập nhật
 
 Trang trước, máy chủ sau. Khi máy chủ khởi động lại, mọi trang đang mở nối lại, thấy có bản mới và mời người chơi tải lại.
-Làm ngược lại thì trang cũ phải chơi một mình cho tới khi trang mới lên.
 
 ```bash
 npm run typecheck && npm test && npm run build && npm run test:e2e
@@ -31,36 +37,32 @@ npm run build:public && npx wrangler deploy
 ```
 
 ```bash
-npm run build && fly deploy --ha=false
+git push
 ```
 
-`--ha=false` là bắt buộc: có hai máy thì sẽ thành hai khuôn viên không thấy nhau.
+Render tự dựng lại máy chủ khi `packages/server` hoặc `packages/shared` thay đổi. Trong khoảng một phút có cả máy cũ và máy mới, rồi mọi người gặp lại nhau.
 
-Kiểm tra: `https://<tên>.fly.dev/health` phải trả lời `"ok":true`. Sau đó thử với 20 người giả, chỉ với máy chủ của mình:
+Kiểm tra: `https://<tên>.onrender.com/health` phải trả lời `"ok":true`. Thử với 20 người giả, chỉ với máy chủ của mình (tốn khoảng 3 MB):
 
 ```bash
-npm run crowd -- 20 30 https://<tên>.fly.dev
+npm run crowd -- 20 30 https://<tên>.onrender.com
 ```
 
 ## Quay lại bản cũ
 
 - Trang: `npx wrangler rollback`
-- Máy chủ: `fly releases --image` để xem tên ảnh cũ, rồi `fly deploy --ha=false --image <tên ảnh>`
+- Máy chủ: trên trang của Render, mục Deploys, chọn bản cũ và Rollback
 
 Nếu hai bản khác `PROTOCOL_VERSION` thì phải quay lại cả hai.
 
-## Tiền
-
-- Cloudflare: tệp tĩnh miễn phí.
-- Fly.io: máy 512 MB khoảng 4,70 USD một tháng, cộng 0,04 USD mỗi GB gửi đi (giá xem ngày 2026-12-26, xem lại trước khi mở).
-- Đo được: mỗi người nhận khoảng 3 kB/s, cộng phần bọc của mạng (ước tính) là gần 4 kB/s. 40 người chơi suốt ngày đêm cả tháng là khoảng 400 GB, tức 16 USD. 10 người mỗi ngày 2 giờ thì chưa tới 0,5 USD.
-- Hoá đơn: mục Billing trên trang của Fly.io. Nên đặt cảnh báo chi tiêu nếu có.
-- Máy chủ nhận nhiều nhất 200 người, và 40 kết nối từ một địa chỉ mạng.
-
 ## Tắt hết
 
-- Tạm nghỉ máy chủ: `fly scale count 0`. Trang vẫn mở, ai cũng chơi một mình. Bật lại: `fly scale count 1`.
-- Xoá hẳn máy chủ: `fly apps destroy <tên>`. Xoá hẳn trang: `npx wrangler delete`. Cả hai không lấy lại được.
+- Tạm nghỉ máy chủ: trên trang của Render, Suspend. Trang vẫn mở, ai cũng chơi một mình.
+- Xoá hẳn trang: `npx wrangler delete`. Không lấy lại được.
+
+## Khi game đông hơn
+
+`fly.toml` và `Dockerfile` đã sẵn cho Fly.io: máy luôn chạy, khoảng 2,8 USD một tháng cộng 0,04 USD mỗi GB, cần thẻ và không có mức trần. Đổi sang đó là `npm run build && fly deploy --ha=false`, rồi đổi `VITE_SERVER` và đưa trang lên lại. `--ha=false` là bắt buộc: hai máy sẽ thành hai khuôn viên.
 
 ## Trước khi giới thiệu cho mọi người
 
@@ -70,6 +72,5 @@ Nếu hai bản khác `PROTOCOL_VERSION` thì phải quay lại cả hai.
 
 | Thấy | Xem |
 |---|---|
-| "Chơi một mình" dù máy chủ chạy | `ALLOWED_ORIGINS`, `VITE_SERVER`, và hai phần có cùng bản không |
+| "Chơi một mình" lâu hơn hai phút | Mục Logs và Events của Render (hết 5 GB?), `ALLOWED_ORIGINS`, `VITE_SERVER`, hai phần có cùng bản không |
 | Trang trắng hoặc thiếu hình | Bảng điều khiển của trình duyệt có báo `Content-Security-Policy` không; quy định ở `packages/client/headers.ts` |
-| Máy chủ khởi động lại liên tục | `fly logs`, `fly status` |

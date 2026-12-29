@@ -1,4 +1,4 @@
-# The game server on Fly.io. How to use it: docs/deploy.md
+# The game server on Fly.io. Not in use: the server runs on Render (render.yaml). See docs/deploy.md
 app = "CHOOSE-A-NAME"
 primary_region = "sin" # Singapore
 kill_signal = "SIGTERM"
@@ -8,7 +8,7 @@ kill_timeout = 10 # the server needs at most 4 s to say goodbye
   strategy = "rolling" # never two servers at once: that would be two campuses
 
 [env]
-  TRUST_PROXY = "1" # Fly.io says where visitors come from
+  ADDRESS_HEADER = "fly-client-ip" # Fly.io says where visitors come from
   ALLOWED_ORIGINS = "https://CHOOSE-A-NAME.workers.dev" # the page
 
 [http_service]
@@ -33,4 +33,4 @@ kill_timeout = 10 # the server needs at most 4 s to say goodbye
 
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  memory = "256mb" # 100 people needed 36 MB

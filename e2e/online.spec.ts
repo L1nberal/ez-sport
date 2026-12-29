@@ -280,3 +280,27 @@ test('somebody who does not come back after an update goes away', async ({ world
   await expect.poll(async () => (await online(a)).state, { timeout: 12_000 }).toBe('online');
   await expect.poll(async () => (await online(a)).people.length, { timeout: 8000 }).toBe(0);
 });
+
+test('a server that has to wake up: one plays alone meanwhile, and then with the others', async ({ page, world }) => {
+  test.setTimeout(60_000);
+  const friend = await world.visit();
+  const host = new URL(friend.url()).origin;
+  // Like a free host: whoever asks waits, and nobody is answered before the server runs.
+  let awake = false;
+  let asked = 0;
+  await page.route('**/health', async (route) => {
+    asked++;
+    if (awake) await route.continue();
+  });
+  await page.goto(`${host}/?debug=1&detail=0`);
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await page.waitForTimeout(12_000);
+  await expect(page.locator('.refresh')).toBeHidden();
+  expect((await online(page)).total).toBe(0);
+  expect(asked).toBeGreaterThan(1);
+  await page.keyboard.down('KeyW');
+  await page.waitForTimeout(500);
+  await page.keyboard.up('KeyW');
+  awake = true;
+  await shows(page, 2);
+});
