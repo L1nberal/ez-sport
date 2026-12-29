@@ -27,8 +27,10 @@ const [people = 100, seconds = 60] = positionals.slice(0, 2).map(Number);
 const elsewhere = positionals[2];
 const visitors = Number(values.visitors ?? people);
 if (!(people > 0 && seconds > 0 && visitors >= people)) throw new Error('Usage: npm run crowd -- people seconds [address] [--slow] [--visitors=n]');
-if (elsewhere && people > MOST_ELSEWHERE) throw new Error(`At most ${MOST_ELSEWHERE} people from one address`);
 const address = new URL(elsewhere ?? `http://127.0.0.1:${PORT}`);
+/** On this computer everybody can have an address of their own, if the server runs with TRUST_PROXY=1. */
+const near = address.hostname === '127.0.0.1';
+if (!near && people > MOST_ELSEWHERE) throw new Error(`At most ${MOST_ELSEWHERE} people from one address`);
 
 const server = elsewhere
   ? null
@@ -61,7 +63,7 @@ let ending = false;
 async function visit(number: number, stayMs: number): Promise<void> {
   const line = new WebSocket(new URL('/ws', address.href.replace(/^http/, 'ws')), {
     origin: address.origin,
-    headers: elsewhere ? {} : { 'fly-client-ip': `10.0.${number >> 8}.${number & 255}` },
+    headers: !near ? {} : { 'fly-client-ip': `10.0.${number >> 8}.${number & 255}` },
   });
   line.on('error', (error) => console.error(`Person ${number}: ${error.message}`));
   let socket: Socket | undefined;
